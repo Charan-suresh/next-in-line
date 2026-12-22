@@ -1,3 +1,4 @@
+import trainedWeights from '../data/trainedWeights.json';
 import type {
   CoachingTip,
   ColorFeatureVector,
@@ -125,20 +126,25 @@ export function analyzePhoto(features: ColorFeatureVector): PhotoAnalysis {
     blur: !crisp,
   };
 
-  // Baseline PetFinder.my Pawpularity mean is ~38; weights lift/penalize around it.
-  const brightnessScore = 1 - Math.abs(features.brightness - 0.58) / 0.58;
-  const rawScore =
-    34 +
-    brightnessScore * 16 +
-    features.sharpness * 22 +
-    features.contrast * 14 +
-    features.saturation * 8 +
-    (estimatedFlags.subjectFocus ? 6 : -6) +
-    (estimatedFlags.eyes ? 5 : -4) +
-    (estimatedFlags.blur ? -12 : 0) +
-    (estimatedFlags.occlusion ? -10 : 0);
+  // Real Ridge regression intercept & coefficients trained on 9,912 Pawpularity rows,
+  // combined with a small visual-quality adjustment (sharpness/exposure/contrast).
+  const paw = trainedWeights.pawpularity;
+  let metaScore = paw.intercept;
+  (Object.keys(paw.coefficients) as Array<keyof PawpularityFlags>).forEach((key) => {
+    if (estimatedFlags[key]) {
+      metaScore += paw.coefficients[key];
+    }
+  });
 
-  const pawpularityScore = Math.round(clamp(rawScore, 1, 100));
+  const brightnessScore = 1 - Math.abs(features.brightness - 0.58) / 0.58;
+  const visualLift =
+    brightnessScore * 16 +
+    features.sharpness * 20 +
+    features.contrast * 12 +
+    features.saturation * 6 -
+    14;
+
+  const pawpularityScore = Math.round(clamp(metaScore + visualLift, 1, 100));
   const grade: PhotoAnalysis['grade'] =
     pawpularityScore >= 82
       ? 'S'
@@ -195,82 +201,80 @@ export function analyzePhoto(features: ColorFeatureVector): PhotoAnalysis {
     features,
     estimatedFlags,
     tips,
-    modelVersion: 'pawpularity-lite-v1 (browser-local)',
+    modelVersion: `${paw.model} + visual-lift (n=${paw.datasetRows})`,
   };
 }
 
 /**
- * Predicts long-stay (>100 days) financial burden risk for a shelter pet,
- * modeled after PetFinder.my Adoption Prediction tabular features.
+ * Predicts long-stay (>100 days) financial burden risk for a shelter pet using
+ * standardized Logistic Regression weights trained on 14,993 PetFinder.my profiles.
  */
 export function predictLongStayRisk(pet: ShelterPet): LongStayRisk {
-  let logit = -0.7;
-  const reasons: string[] = [];
+  const ls = trainedWeights.longStayRisk;
+  const rawFeatures = [
+    pet.species === 'dog' ? 1 : 0,
+    Math.min(240, Math.max(0, pet.ageMonths)),
+    pet.ageMonths >= 60 ? 1 : 0,
+    pet.sterilized ? 0 : 1,
+    pet.vaccinated ? 0 : 1,
+    pet.dewormed ? 0 : 1,
+    pet.healthStatus !== 'healthy' ? 1 : 0,
+    pet.adoptionFeeRm === 0 ? 1 : 0,
+    pet.pawpularityFlags.blur ? 1 : 3,
+    Math.log1p(pet.story.length),
+  ];
 
-  if (pet.ageMonths >= 60) {
-    logit += 1.35;
-    reasons.push('Senior pet (5+ yrs) waits significantly longer');
-  } else if (pet.ageMonths >= 24) {
-    logit += 0.55;
-    reasons.push('Adult pet faces lower browse-to-adopt rate');
-  }
+  let logit = ls.intercept;
+  ls.features.forEach((featName, i) => {
+    const z = (rawFeatures[i] - ls.scalerMean[i]) / ls.scalerStd[i];
+    logit += z * ls.coefficients[featName as keyof typeof ls.coefficients];
+  });
 
-  if (pet.species === 'dog') {
+  // Gentle operational recency lift for pets already waiting >90 days in care
+  if (pet.daysWaiting > 90) {
     logit += 0.35;
   }
 
-  if (!pet.sterilized) {
-    logit += 0.45;
-    reasons.push('Not yet sterilized (higher upfront vet hurdle)');
+  const reasons: string[] = [];
+  if (pet.ageMonths >= 60) {
+    reasons.push('Senior pet (5+ yrs) waits significantly longer');
+  } else if (pet.ageMonths >= 24) {
+    reasons.push('Adult pet faces lower browse-to-adopt rate');
   }
-
-  if (!pet.vaccinated) {
-    logit += 0.4;
-    reasons.push('Vaccinations pending');
+  if (!pet.dewormed) {
+    reasons.push('Deworming pending (+risk in trained model)');
   }
-
   if (pet.healthStatus === 'special_needs') {
-    logit += 1.1;
     reasons.push('Special medical needs require steady funding');
   } else if (pet.healthStatus === 'minor_injury') {
-    logit += 0.65;
     reasons.push('Healing injury delays adoption readiness');
   }
-
   if (pet.pawpularityFlags.blur || !pet.pawpularityFlags.eyes) {
-    logit += 0.3;
-    reasons.push('Listing photo could be brighter/sharper');
+    reasons.push('Blurry listing photo lowers appeal (-3.20 pts in Ridge model)');
   }
-
-  if (pet.features.brightness < 0.36) {
-    logit += 0.25;
-  }
-
   if (pet.daysWaiting > 90) {
-    logit += 0.5;
     reasons.push(`Already waiting ${pet.daysWaiting} days`);
   }
 
-  // Inline helper avoided above for pure typing; compute cleanly below:
   const probability = clamp(1 / (1 + Math.exp(-logit)), 0.05, 0.96);
 
   const predictedSpeedBucket: LongStayRisk['predictedSpeedBucket'] =
-    probability >= 0.72
+    probability >= 0.45
       ? 4
-      : probability >= 0.55
+      : probability >= 0.35
         ? 3
-        : probability >= 0.38
+        : probability >= 0.25
           ? 2
-          : probability >= 0.2
+          : probability >= 0.16
             ? 1
             : 0;
 
   const riskTier: LongStayRisk['riskTier'] =
-    probability >= 0.72
+    probability >= 0.45
       ? 'critical'
-      : probability >= 0.52
+      : probability >= 0.32
         ? 'elevated'
-        : probability >= 0.32
+        : probability >= 0.22
           ? 'moderate'
           : 'low';
 

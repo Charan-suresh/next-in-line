@@ -1,0 +1,126 @@
+{
+  "generatedFrom": "notebook/train_pawtwin_models.py",
+  "pawpularity": {
+    "model": "pawpularity-ridge-v1",
+    "datasetRows": 9912,
+    "targetMean": 38.039,
+    "targetStd": 20.591,
+    "cvRmseBaseline": 20.5897,
+    "cvRmseRidge": 20.5899,
+    "cvMaeRidge": 15.4217,
+    "cvRmseGbm": 20.5984,
+    "errorAnalysis": {
+      "midBandMae": 9.086,
+      "highTailMae": 55.88
+    },
+    "intercept": 37.4534,
+    "coefficients": {
+      "subjectFocus": -0.9561,
+      "eyes": -2.0776,
+      "face": 2.0314,
+      "near": 0.417,
+      "action": -0.2027,
+      "accessory": 1.1142,
+      "group": 1.1517,
+      "collage": 0.3105,
+      "human": 0.3406,
+      "occlusion": -0.0545,
+      "info": -0.6177,
+      "blur": -3.2046
+    }
+  },
+  "longStayRisk": {
+    "model": "long-stay-logistic-v1",
+    "datasetRows": 14993,
+    "target": "AdoptionSpeed == 4 (>100 days)",
+    "positiveRate": 0.2799,
+    "cvAucLogistic": 0.6642,
+    "cvBrierLogistic": 0.189,
+    "cvAucGbm": 0.7081,
+    "cvBrierGbm": 0.1801,
+    "subgroupAuc": {
+      "dogs": 0.6499,
+      "cats": 0.6767
+    },
+    "features": [
+      "is_dog",
+      "age_months",
+      "is_senior",
+      "not_sterilized",
+      "not_vaccinated",
+      "not_dewormed",
+      "has_health_issue",
+      "fee_zero",
+      "photo_amt",
+      "desc_len_log"
+    ],
+    "scalerMean": [
+      0.54239,
+      10.45008,
+      0.03942,
+      0.67211,
+      0.48202,
+      0.32115,
+      0.03435,
+      0.84459,
+      3.88921,
+      5.34595
+    ],
+    "scalerStd": [
+      0.4982,
+      18.12904,
+      0.19459,
+      0.46944,
+      0.49968,
+      0.46692,
+      0.18212,
+      0.36229,
+      3.48769,
+      1.08223
+    ],
+    "intercept": -1.01242,
+    "coefficients": {
+      "is_dog": 0.04096,
+      "age_months": 0.29356,
+      "is_senior": -0.2746,
+      "not_sterilized": -0.41015,
+      "not_vaccinated": -0.0754,
+      "not_dewormed": 0.15894,
+      "has_health_issue": 0.04693,
+      "fee_zero": -0.04514,
+      "photo_amt": -0.21409,
+      "desc_len_log": -0.09311
+    }
+  },
+  "botGuard": {
+    "model": "botguard-logistic-v1",
+    "syntheticSessions": 2400,
+    "cvAucLogistic": 0.9989,
+    "cvAucIsolationForest": 0.9454,
+    "features": [
+      "medianIntervalMs",
+      "intervalCv",
+      "alternationRate",
+      "pointerMoveRate"
+    ],
+    "scalerMean": [
+      889.888,
+      0.29042,
+      0.71658,
+      0.42111
+    ],
+    "scalerStd": [
+      798.4288,
+      0.22716,
+      0.19903,
+      0.28657
+    ],
+    "intercept": -0.32014,
+    "coefficients": {
+      "medianIntervalMs": -3.46863,
+      "intervalCv": -4.01251,
+      "alternationRate": 1.57375,
+      "pointerMoveRate": -3.41546
+    }
+  }
+}

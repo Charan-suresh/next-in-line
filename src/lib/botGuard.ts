@@ -1,3 +1,4 @@
+import trainedWeights from '../data/trainedWeights.json';
 import type { BotCheckResult, InteractionSample } from '../types';
 
 const clamp = (value: number, min: number, max: number): number =>
@@ -55,37 +56,37 @@ export function evaluateBotRisk(samples: InteractionSample[]): BotCheckResult {
   const pointerMoveRate =
     samples.filter((s) => s.pointerMoved).length / samples.length;
 
-  let score = 0.92;
-  const reasons: string[] = [];
+  // Trained Logistic Regression inference (standardized coefficients from trainedWeights.json)
+  const bg = trainedWeights.botGuard;
+  const rawVec = [med, cv, alternationRate, pointerMoveRate];
+  let logit = bg.intercept;
+  bg.features.forEach((featName, i) => {
+    const z = (rawVec[i] - bg.scalerMean[i]) / bg.scalerStd[i];
+    logit += z * bg.coefficients[featName as keyof typeof bg.coefficients];
+  });
+  const botProbability = clamp(1 / (1 + Math.exp(-logit)), 0.01, 0.99);
+  const trustScore = Number((1 - botProbability).toFixed(2));
 
+  const reasons: string[] = [];
   if (med < 350) {
-    score -= 0.45;
     reasons.push(`Super-human click speed (median ${Math.round(med)}ms)`);
   } else if (med < 600) {
-    score -= 0.2;
     reasons.push(`Fast cadence (${Math.round(med)}ms median)`);
   }
-
-  if (cv < 0.1) {
-    score -= 0.3;
+  if (cv < 0.14) {
     reasons.push('Unnaturally uniform click timing (scripted rhythm)');
   }
-
-  if (alternationRate > 0.95 && samples.length >= 5) {
-    score -= 0.2;
+  if (alternationRate > 0.92 && samples.length >= 5) {
     reasons.push('Rigid alternating left/right pattern');
   }
-
   if (pointerMoveRate < 0.25 && samples.length >= 4) {
-    score -= 0.25;
     reasons.push('Almost no natural pointer movement detected');
   }
 
-  const trustScore = Number(clamp(score, 0.02, 0.99).toFixed(2));
   const verdict: BotCheckResult['verdict'] =
     trustScore >= 0.65
       ? 'verified_human'
-      : trustScore >= 0.4
+      : trustScore >= 0.35
         ? 'review'
         : 'flagged_bot';
 
