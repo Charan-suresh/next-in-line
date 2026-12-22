@@ -34,17 +34,20 @@
     "datasetRows": 14993,
     "target": "AdoptionSpeed == 4 (>100 days)",
     "positiveRate": 0.2799,
-    "cvAucLogistic": 0.6642,
-    "cvBrierLogistic": 0.189,
-    "cvAucGbm": 0.7081,
-    "cvBrierGbm": 0.1801,
+    "cvAucLogistic": 0.7098,
+    "cvBrierLogistic": 0.18,
+    "cvAucGbm": 0.7353,
+    "cvBrierGbm": 0.1731,
     "subgroupAuc": {
-      "dogs": 0.6499,
-      "cats": 0.6767
+      "dogs": 0.713,
+      "cats": 0.7025
     },
     "features": [
       "is_dog",
+      "is_mixed_dog",
+      "is_black_coat",
       "age_months",
+      "age_log",
       "is_senior",
       "not_sterilized",
       "not_vaccinated",
@@ -56,7 +59,10 @@
     ],
     "scalerMean": [
       0.54239,
+      0.46929,
+      0.49536,
       10.45008,
+      1.78498,
       0.03942,
       0.67211,
       0.48202,
@@ -68,7 +74,10 @@
     ],
     "scalerStd": [
       0.4982,
+      0.49906,
+      0.49998,
       18.12904,
+      1.02008,
       0.19459,
       0.46944,
       0.49968,
@@ -78,18 +87,21 @@
       3.48769,
       1.08223
     ],
-    "intercept": -1.01242,
+    "intercept": -1.06128,
     "coefficients": {
-      "is_dog": 0.04096,
-      "age_months": 0.29356,
-      "is_senior": -0.2746,
-      "not_sterilized": -0.41015,
-      "not_vaccinated": -0.0754,
-      "not_dewormed": 0.15894,
-      "has_health_issue": 0.04693,
-      "fee_zero": -0.04514,
-      "photo_amt": -0.21409,
-      "desc_len_log": -0.09311
+      "is_dog": -0.73335,
+      "is_mixed_dog": 0.89951,
+      "is_black_coat": 0.08174,
+      "age_months": -0.26097,
+      "age_log": 0.74631,
+      "is_senior": -0.06252,
+      "not_sterilized": -0.30836,
+      "not_vaccinated": -0.02252,
+      "not_dewormed": 0.17466,
+      "has_health_issue": 0.06261,
+      "fee_zero": -0.0785,
+      "photo_amt": -0.22212,
+      "desc_len_log": -0.12071
     }
   },
   "botGuard": {

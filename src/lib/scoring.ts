@@ -211,9 +211,16 @@ export function analyzePhoto(features: ColorFeatureVector): PhotoAnalysis {
  */
 export function predictLongStayRisk(pet: ShelterPet): LongStayRisk {
   const ls = trainedWeights.longStayRisk;
+  const ageClipped = Math.min(240, Math.max(0, pet.ageMonths));
+  const isMixedDog =
+    pet.species === 'dog' && /mix|local|telomian/i.test(pet.breed) ? 1 : 0;
+  const isBlackCoat = /black|charcoal|obsidian/i.test(pet.colorLabel) ? 1 : 0;
   const rawFeatures = [
     pet.species === 'dog' ? 1 : 0,
-    Math.min(240, Math.max(0, pet.ageMonths)),
+    isMixedDog,
+    isBlackCoat,
+    ageClipped,
+    Math.log1p(ageClipped),
     pet.ageMonths >= 60 ? 1 : 0,
     pet.sterilized ? 0 : 1,
     pet.vaccinated ? 0 : 1,

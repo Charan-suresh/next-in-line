@@ -155,7 +155,12 @@ def train_long_stay_risk_model(csv_path: Path) -> dict:
     feat_df = pd.DataFrame(
         {
             "is_dog": (df["Type"] == 1).astype(float),
+            "is_mixed_dog": (
+                (df["Type"] == 1) & ((df["Breed1"] == 307) | (df["Breed2"] > 0))
+            ).astype(float),
+            "is_black_coat": (df["Color1"] == 1).astype(float),
             "age_months": df["Age"].clip(0, 240).astype(float),
+            "age_log": np.log1p(df["Age"].clip(0, 240).astype(float)),
             "is_senior": (df["Age"] >= 60).astype(float),
             "not_sterilized": (df["Sterilized"] == 2).astype(float),
             "not_vaccinated": (df["Vaccinated"] == 2).astype(float),

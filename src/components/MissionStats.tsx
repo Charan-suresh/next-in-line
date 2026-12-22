@@ -2,9 +2,9 @@ import { useCountUp, useInViewOnce } from '../hooks/useMotion';
 
 const STATS = [
   { value: 14993, label: 'real PetFinder.my profiles analysed', format: (v: number) => Math.round(v).toLocaleString('en-US') },
-  { value: 28, label: 'of rescues wait more than 100 days', format: (v: number) => `${Math.round(v)}%` },
-  { value: 140, label: 'monthly food & care for one waiting dog', format: (v: number) => `RM ${Math.round(v)}` },
-  { value: 0.2, label: 'hosting + AI cost per 1,000 users', format: (v: number) => `$${v.toFixed(2)}` },
+  { value: 40.7, label: 'long-stay rate for 1–2 pet individual rescuers (2.3× shelters)', format: (v: number) => `${v.toFixed(1)}%` },
+  { value: 31.9, label: 'mixed-breed dogs waiting >100d (vs 15.4% purebred)', format: (v: number) => `${v.toFixed(1)}%` },
+  { value: 0.2, label: 'hosting + AI cost per 1,000 monthly users', format: (v: number) => `$${v.toFixed(2)}` },
 ];
 
 function Stat({ value, label, format, active }: (typeof STATS)[number] & { active: boolean }) {
