@@ -119,9 +119,10 @@ export function DailyGame({ onVerifiedMeal, verifiedMeals }: DailyGameProps) {
           const score = side === 'left' ? pair.leftScore : pair.rightScore;
           return (
             <button
-              key={side}
+              key={`${side}-${pet.id}-${round}`}
               type="button"
-              className="arena-card"
+              className="arena-card deal-in"
+              style={{ ['--deal-delay' as string]: side === 'left' ? '0ms' : '90ms' }}
               onClick={() => handlePick(side)}
             >
               <PetPortrait

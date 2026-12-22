@@ -64,7 +64,7 @@ export function PhotoStudio({
 
   return (
     <section className="studio-grid" aria-label="Pawpularity Photo Studio">
-      <div className="card">
+      <div className="card reveal">
         <div className="card-header">
           <div>
             <h2>1. Score Your Pet&apos;s Photo</h2>
@@ -178,7 +178,7 @@ export function PhotoStudio({
         </div>
       </div>
 
-      <div className="card">
+      <div className="card reveal" style={{ ['--i' as string]: 1 }}>
         <div className="card-header">
           <div>
             <h2>2. Meet Their Rescue Twin</h2>
@@ -213,7 +213,7 @@ export function PhotoStudio({
         </div>
 
         {activeMatch && (
-          <div className="twin-feature">
+          <div key={activeMatch.pet.id} className="twin-feature twin-swap">
             <div className="twin-top">
               <PetPortrait
                 species={activeMatch.pet.species}
