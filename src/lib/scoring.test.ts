@@ -5,6 +5,7 @@ import {
   extractImageFeatures,
   predictLongStayRisk,
   rankRescueTwins,
+  simulateLongStayRisk,
 } from './scoring';
 
 describe('extractImageFeatures', () => {
@@ -94,6 +95,25 @@ describe('rankRescueTwins', () => {
     expect(matches[0].pet.name).toBe('Milo');
     expect(matches[0].combinedScore).toBeGreaterThanOrEqual(
       matches[matches.length - 1].combinedScore,
+    );
+  });
+});
+
+describe('simulateLongStayRisk', () => {
+  it('lowers predicted long-stay risk when a rescuer adds photos and fixes blur', () => {
+    const shadow = SHELTER_PETS.find((p) => p.id === 'my-dog-003')!;
+    const baseline = simulateLongStayRisk(shadow, {
+      photoCount: 1,
+      fixBlur: false,
+      storyWordBoost: false,
+    });
+    const upgraded = simulateLongStayRisk(shadow, {
+      photoCount: 7,
+      fixBlur: true,
+      storyWordBoost: true,
+    });
+    expect(upgraded.probabilityOver100Days).toBeLessThan(
+      baseline.probabilityOver100Days,
     );
   });
 });

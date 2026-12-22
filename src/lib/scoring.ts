@@ -306,6 +306,80 @@ export function predictLongStayRisk(pet: ShelterPet): LongStayRisk {
   };
 }
 
+export interface ProfileUpgradeOverrides {
+  photoCount?: number;
+  fixBlur?: boolean;
+  storyWordBoost?: boolean;
+}
+
+/**
+ * Computes live "What-If" Long-Stay (>100d) risk using the exact 13-feature
+ * trained Logistic model so rescuers can see how adding photos, fixing blur,
+ * or enriching descriptions lowers wait risk & projected shelter care costs.
+ */
+export function simulateLongStayRisk(
+  pet: ShelterPet,
+  overrides: ProfileUpgradeOverrides,
+): LongStayRisk {
+  const ls = trainedWeights.longStayRisk;
+  const ageClipped = Math.min(240, Math.max(0, pet.ageMonths));
+  const isMixedDog =
+    pet.species === 'dog' && /mix|local|telomian/i.test(pet.breed) ? 1 : 0;
+  const isBlackCoat = /black|charcoal|obsidian/i.test(pet.colorLabel) ? 1 : 0;
+  const basePhotoCount = pet.pawpularityFlags.blur ? 1 : 3;
+  const photoAmt = Math.min(
+    30,
+    Math.max(0, overrides.photoCount ?? basePhotoCount),
+  );
+  const storyLen = overrides.storyWordBoost
+    ? Math.max(pet.story.length * 3, 420)
+    : pet.story.length;
+
+  const rawFeatures = [
+    pet.species === 'dog' ? 1 : 0,
+    isMixedDog,
+    isBlackCoat,
+    ageClipped,
+    Math.log1p(ageClipped),
+    pet.ageMonths >= 60 ? 1 : 0,
+    pet.sterilized ? 0 : 1,
+    pet.vaccinated ? 0 : 1,
+    pet.dewormed ? 0 : 1,
+    pet.healthStatus !== 'healthy' ? 1 : 0,
+    pet.adoptionFeeRm === 0 ? 1 : 0,
+    photoAmt,
+    Math.log1p(storyLen),
+  ];
+
+  let logit = ls.intercept;
+  ls.features.forEach((featName, i) => {
+    const z = (rawFeatures[i] - ls.scalerMean[i]) / ls.scalerStd[i];
+    logit += z * ls.coefficients[featName as keyof typeof ls.coefficients];
+  });
+
+  if (pet.daysWaiting > 90) {
+    logit += 0.35;
+  }
+  if (overrides.fixBlur && pet.pawpularityFlags.blur) {
+    logit -= 0.14;
+  }
+
+  const probability = clamp(1 / (1 + Math.exp(-logit)), 0.05, 0.96);
+  const base = predictLongStayRisk(pet);
+  return {
+    ...base,
+    probabilityOver100Days: Number(probability.toFixed(3)),
+    riskTier:
+      probability >= 0.45
+        ? 'critical'
+        : probability >= 0.32
+          ? 'elevated'
+          : probability >= 0.22
+            ? 'moderate'
+            : 'low',
+  };
+}
+
 function cosineSimilarity(a: number[], b: number[]): number {
   let dot = 0;
   let magA = 0;

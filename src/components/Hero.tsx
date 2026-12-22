@@ -56,6 +56,12 @@ export function Hero({ currentPhoto, activeTwin }: HeroProps) {
             Meet the waiting pets
           </a>
         </div>
+        <p className="muted small" style={{ marginTop: 12 }}>
+          No pet at home yet?{' '}
+          <a href="#game" className="inline-accent-link">
+            Play Match the Personality to unlock free sponsor meals →
+          </a>
+        </p>
         <ul className="hero-proof" aria-label="Key facts">
           <li>
             <strong className="tabular">28%</strong> of rescues wait 100+ days
