@@ -38,9 +38,7 @@ export function SponsorPanel({
     match.pet.milestones[0];
 
   const totalRm = milestone.amountRm + (includeCardAddon ? CARD_ADDON_RM : 0);
-  const totalUsd = Number(
-    (milestone.amountUsd + (includeCardAddon ? CARD_ADDON_USD : 0)).toFixed(2),
-  );
+  const totalUsd = Number((totalRm / 4.45).toFixed(2));
 
   function handlePay() {
     onCompleteFunding(match.pet.id, milestone.id, totalRm, includeCardAddon);

@@ -224,6 +224,9 @@ export function PhotoStudio({
                   <span>
                     <Sparkles size={14} />{' '}
                     {Math.round(activeMatch.visualSimilarity * 100)}% visual match
+                    {activeMatch.urgencyBoost > 0.05 && (
+                      <> (+{Math.round(activeMatch.urgencyBoost * 100)}% urgency)</>
+                    )}
                   </span>
                   <span>
                     Waiting {activeMatch.pet.daysWaiting} days · Est. RM

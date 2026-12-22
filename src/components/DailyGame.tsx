@@ -149,8 +149,8 @@ export function DailyGame({ onVerifiedMeal, verifiedMeals }: DailyGameProps) {
       <div className="game-telemetry">
         <div className="telemetry-stats">
           <span>
-            <Utensils size={15} /> <strong>{verifiedMeals}</strong> verified meals
-            unlocked
+            <Utensils size={15} /> <strong>{verifiedMeals}</strong> verified{' '}
+            {verifiedMeals === 1 ? 'meal' : 'meals'} unlocked
           </span>
           <span>
             <ShieldAlert size={15} /> <strong>{blockedCount}</strong> bot clicks

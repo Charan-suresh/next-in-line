@@ -87,7 +87,7 @@ export function extractImageFeatures(image: RawImageLike): ColorFeatureVector {
   const saturation = clamp(satSum / pixelCount, 0, 1);
   const warmth = clamp((redMean - blueMean) * 1.6, -1, 1);
   const meanEdge = edgeCount > 0 ? edgeSum / edgeCount : 0;
-  const sharpness = clamp(meanEdge * 6.5, 0, 1);
+  const sharpness = clamp(meanEdge * 10.5, 0, 1);
 
   return {
     warmth: Number(warmth.toFixed(3)),
@@ -107,17 +107,17 @@ export function extractImageFeatures(image: RawImageLike): ColorFeatureVector {
  */
 export function analyzePhoto(features: ColorFeatureVector): PhotoAnalysis {
   const wellLit = features.brightness >= 0.35 && features.brightness <= 0.82;
-  const crisp = features.sharpness >= 0.42;
+  const crisp = features.sharpness >= 0.25;
   const balancedContrast = features.contrast >= 0.36;
-  const clearSubject = features.contrast >= 0.34 && features.sharpness >= 0.38;
+  const clearSubject = features.contrast >= 0.34 && features.sharpness >= 0.22;
 
   const estimatedFlags: PawpularityFlags = {
     subjectFocus: clearSubject,
     eyes: crisp && wellLit,
     face: clearSubject,
     near: features.contrast >= 0.48,
-    action: features.sharpness >= 0.72 && features.saturation >= 0.42,
-    accessory: features.saturation >= 0.58,
+    action: features.sharpness >= 0.45 && features.saturation >= 0.38,
+    accessory: features.saturation >= 0.52,
     group: false,
     collage: false,
     human: false,
@@ -127,7 +127,7 @@ export function analyzePhoto(features: ColorFeatureVector): PhotoAnalysis {
   };
 
   // Real Ridge regression intercept & coefficients trained on 9,912 Pawpularity rows,
-  // combined with a small visual-quality adjustment (sharpness/exposure/contrast).
+  // combined with a visual-quality adjustment (sharpness/exposure/contrast).
   const paw = trainedWeights.pawpularity;
   let metaScore = paw.intercept;
   (Object.keys(paw.coefficients) as Array<keyof PawpularityFlags>).forEach((key) => {
@@ -136,13 +136,13 @@ export function analyzePhoto(features: ColorFeatureVector): PhotoAnalysis {
     }
   });
 
-  const brightnessScore = 1 - Math.abs(features.brightness - 0.58) / 0.58;
+  const brightnessScore = 1 - Math.abs(features.brightness - 0.56) / 0.56;
   const visualLift =
-    brightnessScore * 16 +
-    features.sharpness * 20 +
-    features.contrast * 12 +
-    features.saturation * 6 -
-    14;
+    brightnessScore * 18 +
+    features.sharpness * 26 +
+    features.contrast * 18 +
+    features.saturation * 10 -
+    8;
 
   const pawpularityScore = Math.round(clamp(metaScore + visualLift, 1, 100));
   const grade: PhotoAnalysis['grade'] =
