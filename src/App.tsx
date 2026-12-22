@@ -3,6 +3,7 @@ import { SHELTER_PETS } from './data/shelterPets';
 import { rankRescueTwins } from './lib/scoring';
 import { type AnalyzedPetPhoto, SAMPLE_PHOTOS } from './lib/imageBrowser';
 import { PhotoStudio } from './components/PhotoStudio';
+import { SponsorPanel } from './components/SponsorPanel';
 import type { Species, TwinMatch } from './types';
 
 export default function App() {
@@ -13,6 +14,10 @@ export default function App() {
   const [selectedTwinId, setSelectedTwinId] = useState<string>('');
   const [selectedSponsorMatch, setSelectedSponsorMatch] =
     useState<TwinMatch | null>(null);
+  const [fundedOverrides, setFundedOverrides] = useState<Record<string, number>>(
+    {},
+  );
+  const [totalRaisedRm, setTotalRaisedRm] = useState<number>(0);
 
   const matches = useMemo(
     () =>
@@ -24,6 +29,16 @@ export default function App() {
     [currentPhoto.analysis.features, speciesFilter],
   );
 
+  function handleCompleteFunding(
+    petId: string,
+    milestoneId: string,
+    amountRm: number,
+  ) {
+    const key = `${petId}:${milestoneId}`;
+    setFundedOverrides((prev) => ({ ...prev, [key]: (prev[key] ?? 0) + 1 }));
+    setTotalRaisedRm((prev) => prev + amountRm);
+  }
+
   return (
     <main className="app-shell">
       <header className="hero">
@@ -34,6 +49,12 @@ export default function App() {
           shelter Rescue Twin, and turn everyday pet-lover moments into steady
           micro-funding.
         </p>
+        {totalRaisedRm > 0 && (
+          <div className="impact-pill">
+            Demo session raised: <strong>RM {totalRaisedRm}</strong> (~$
+            {(totalRaisedRm / 4.45).toFixed(2)})
+          </div>
+        )}
       </header>
 
       <PhotoStudio
@@ -54,10 +75,13 @@ export default function App() {
       />
 
       {selectedSponsorMatch && (
-        <p className="notice-banner" role="status">
-          Ready to sponsor <strong>{selectedSponsorMatch.pet.name}</strong> —
-          micro-sponsorship checkout arrives in the next slice.
-        </p>
+        <SponsorPanel
+          match={selectedSponsorMatch}
+          currentPhoto={currentPhoto}
+          fundedOverrides={fundedOverrides}
+          onCompleteFunding={handleCompleteFunding}
+          onClose={() => setSelectedSponsorMatch(null)}
+        />
       )}
     </main>
   );
