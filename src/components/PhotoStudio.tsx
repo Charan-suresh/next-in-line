@@ -69,7 +69,7 @@ export function PhotoStudio({
               100% browser-local inference — your photo never leaves your device.
             </p>
           </div>
-          <span className="pill pill-teal">
+          <span className="pill pill-sage">
             <ShieldCheck size={14} /> $0 Server Cost
           </span>
         </div>

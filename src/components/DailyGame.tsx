@@ -101,7 +101,7 @@ export function DailyGame({ onVerifiedMeal, verifiedMeals }: DailyGameProps) {
               ? 'pill-danger'
               : botCheck.verdict === 'review'
                 ? 'pill-amber'
-                : 'pill-teal'
+                : 'pill-sage'
           }`}
         >
           {botCheck.verdict === 'flagged_bot' ? (

@@ -11,7 +11,7 @@ export function CostImpactCard() {
             inference means shelters never face runaway GPU or LLM API bills.
           </p>
         </div>
-        <span className="pill pill-teal">
+        <span className="pill pill-sage">
           <Calculator size={14} /> Modeled Estimate
         </span>
       </div>
