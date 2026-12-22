@@ -1,0 +1,73 @@
+:root {
+  --bg: #fffaf5;
+  --surface: #ffffff;
+  --surface-muted: #f7efe6;
+  --ink: #221b16;
+  --ink-muted: #66584d;
+  --accent: #e05a2b;
+  --accent-hover: #c44a1f;
+  --accent-soft: #fdece4;
+  --teal: #0f766e;
+  --teal-soft: #e6f6f4;
+  --amber: #b45309;
+  --amber-soft: #fef3c7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --border: #eadfd4;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 10px 30px rgba(34, 27, 22, 0.06);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top right, #fdece4 0%, transparent 40%),
+    radial-gradient(circle at top left, #e6f6f4 0%, transparent 35%),
+    var(--bg);
+}
+
+.app-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+}
+
+.hero {
+  text-align: center;
+  padding: 36px 16px 24px;
+}
+
+.hero h1 {
+  margin: 12px 0 10px;
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
+  letter-spacing: -0.03em;
+}
+
+.hero p {
+  margin: 0 auto;
+  max-width: 640px;
+  color: var(--ink-muted);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
