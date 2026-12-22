@@ -5,19 +5,43 @@ interface PetPortraitProps {
   coatColor: string;
   accentColor: string;
   name: string;
+  photoUrl?: string;
   size?: number;
 }
 
 /**
- * Self-contained stylized SVG portrait (no external URLs, zero licensing risk).
+ * Renders the local license-free portrait photo when available,
+ * falling back to a self-contained stylized SVG portrait.
  */
 export function PetPortrait({
   species,
   coatColor,
   accentColor,
   name,
+  photoUrl,
   size = 128,
 }: PetPortraitProps) {
+  if (photoUrl) {
+    return (
+      <img
+        src={photoUrl}
+        alt={`Portrait of ${name}, a rescue ${species}`}
+        width={size}
+        height={size}
+        loading="lazy"
+        style={{
+          width: size,
+          height: size,
+          objectFit: 'cover',
+          borderRadius: 14,
+          display: 'block',
+          flexShrink: 0,
+          border: '1px solid var(--border)',
+        }}
+      />
+    );
+  }
+
   return (
     <svg
       width={size}

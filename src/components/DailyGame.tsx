@@ -129,6 +129,7 @@ export function DailyGame({ onVerifiedMeal, verifiedMeals }: DailyGameProps) {
                 coatColor={pet.avatarCoat}
                 accentColor={pet.avatarAccent}
                 name={pet.name}
+                photoUrl={pet.photoUrl}
                 size={88}
               />
               <div>

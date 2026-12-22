@@ -202,6 +202,7 @@ export function PhotoStudio({
                 coatColor={activeMatch.pet.avatarCoat}
                 accentColor={activeMatch.pet.avatarAccent}
                 name={activeMatch.pet.name}
+                photoUrl={activeMatch.pet.photoUrl}
                 size={116}
               />
               <div className="twin-meta">

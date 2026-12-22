@@ -58,6 +58,7 @@ export interface ShelterPet {
   features: ColorFeatureVector;
   avatarAccent: string;
   avatarCoat: string;
+  photoUrl?: string;
   milestones: FundingMilestone[];
 }
 
