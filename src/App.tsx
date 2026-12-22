@@ -5,6 +5,7 @@ import { type AnalyzedPetPhoto, SAMPLE_PHOTOS } from './lib/imageBrowser';
 import { PhotoStudio } from './components/PhotoStudio';
 import { SponsorPanel } from './components/SponsorPanel';
 import { DailyGame } from './components/DailyGame';
+import { CostImpactCard } from './components/CostImpactCard';
 import type { Species, TwinMatch } from './types';
 
 export default function App() {
@@ -90,6 +91,8 @@ export default function App() {
         verifiedMeals={verifiedMeals}
         onVerifiedMeal={() => setVerifiedMeals((m) => m + 1)}
       />
+
+      <CostImpactCard />
     </main>
   );
 }
