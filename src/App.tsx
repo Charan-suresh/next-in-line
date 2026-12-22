@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Heart, Sparkles } from 'lucide-react';
+import { ArrowRight, Heart, PawPrint, Sparkles } from 'lucide-react';
 import { SHELTER_PETS } from './data/shelterPets';
 import { rankRescueTwins } from './lib/scoring';
 import { type AnalyzedPetPhoto, SAMPLE_PHOTOS } from './lib/imageBrowser';
@@ -7,6 +7,7 @@ import { PhotoStudio } from './components/PhotoStudio';
 import { SponsorPanel } from './components/SponsorPanel';
 import { DailyGame } from './components/DailyGame';
 import { CostImpactCard } from './components/CostImpactCard';
+import { PawStampLayer } from './components/PawStampLayer';
 import type { Species, TwinMatch } from './types';
 
 export default function App() {
@@ -61,6 +62,7 @@ export default function App() {
 
   return (
     <main className="app-shell">
+      <PawStampLayer />
       <header className="site-header">
         <nav aria-label="Primary">
           <ul className="nav-pills">
@@ -83,7 +85,9 @@ export default function App() {
         </nav>
 
         <a className="brand-wordmark" href="#top" id="top">
-          <span className="brand-dot" aria-hidden="true" />
+          <span className="brand-paw" aria-hidden="true">
+            <PawPrint size={19} />
+          </span>
           PawTwin
         </a>
 
@@ -191,6 +195,14 @@ export default function App() {
           />
         </div>
       )}
+
+      <div className="pet-trail-divider" aria-hidden="true">
+        <span />
+        <PawPrint size={15} />
+        <PawPrint size={13} style={{ transform: 'rotate(18deg)' }} />
+        <PawPrint size={15} style={{ transform: 'rotate(-14deg)' }} />
+        <span />
+      </div>
 
       <div id="game" className="section-block">
         <DailyGame

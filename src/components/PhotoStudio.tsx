@@ -1,9 +1,12 @@
 import { useRef, useState } from 'react';
 import {
+  Cat,
   CheckCircle2,
+  Dog,
   Heart,
   ImagePlus,
   Lightbulb,
+  PawPrint,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -139,7 +142,10 @@ export function PhotoStudio({
                 size={96}
               />
             )}
-            <div className="score-number">
+            <div
+              key={`${currentPhoto.label}-${currentPhoto.analysis.pawpularityScore}`}
+              className="score-number score-pop"
+            >
               <span className="score-label">Pawpularity</span>
               <strong>
                 {currentPhoto.analysis.pawpularityScore}
@@ -185,10 +191,22 @@ export function PhotoStudio({
               <button
                 key={sp}
                 type="button"
-                className={speciesFilter === sp ? 'seg-active' : ''}
+                className={`species-pill-btn ${speciesFilter === sp ? 'seg-active' : ''}`}
                 onClick={() => onSpeciesFilterChange(sp)}
               >
-                {sp === 'all' ? 'All' : sp === 'dog' ? 'Dogs' : 'Cats'}
+                {sp === 'all' ? (
+                  <>
+                    <PawPrint size={13} /> All
+                  </>
+                ) : sp === 'dog' ? (
+                  <>
+                    <Dog size={13} /> Dogs
+                  </>
+                ) : (
+                  <>
+                    <Cat size={13} /> Cats
+                  </>
+                )}
               </button>
             ))}
           </div>
