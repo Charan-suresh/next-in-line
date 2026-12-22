@@ -4,6 +4,7 @@ import { rankRescueTwins } from './lib/scoring';
 import { type AnalyzedPetPhoto, SAMPLE_PHOTOS } from './lib/imageBrowser';
 import { PhotoStudio } from './components/PhotoStudio';
 import { SponsorPanel } from './components/SponsorPanel';
+import { DailyGame } from './components/DailyGame';
 import type { Species, TwinMatch } from './types';
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
     {},
   );
   const [totalRaisedRm, setTotalRaisedRm] = useState<number>(0);
+  const [verifiedMeals, setVerifiedMeals] = useState<number>(0);
 
   const matches = useMemo(
     () =>
@@ -83,6 +85,11 @@ export default function App() {
           onClose={() => setSelectedSponsorMatch(null)}
         />
       )}
+
+      <DailyGame
+        verifiedMeals={verifiedMeals}
+        onVerifiedMeal={() => setVerifiedMeals((m) => m + 1)}
+      />
     </main>
   );
 }
