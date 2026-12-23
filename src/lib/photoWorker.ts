@@ -2,11 +2,19 @@
 import * as ort from 'onnxruntime-web/wasm';
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import head from '../data/photoHead.json';
-import { encoderInput, headScore, type Pixels } from './photoInput';
+import faults from '../data/photoFaults.json';
+import { encoderInput, findFault, linear, photoFeatures, type Pixels } from './photoInput';
+
+export interface PhotoReading {
+  /** Predicted appeal, roughly 1 to 100. */
+  score: number;
+  /** Set when the photo looks spoiled: blurry, dark and so on. */
+  fault: string | null;
+}
 
 export type WorkerReply =
   | { type: 'progress'; loaded: number }
-  | { type: 'score'; id: number; score: number }
+  | ({ type: 'reading'; id: number } & PhotoReading)
   | { type: 'error'; id: number };
 
 const MODEL_URL = `${import.meta.env.BASE_URL}models/dinov2-small-q8.onnx`;
@@ -42,18 +50,19 @@ async function download(): Promise<Uint8Array> {
 
 let session: Promise<ort.InferenceSession> | undefined;
 
-async function score(photo: Pixels): Promise<number> {
+async function read(photo: Pixels): Promise<PhotoReading> {
   session ??= download().then((model) => ort.InferenceSession.create(model));
   const encoder = await session;
   const input = new ort.Tensor('float32', encoderInput(photo), [1, 3, 224, 224]);
   const out = await encoder.run({ [encoder.inputNames[0]]: input });
   const tokens = out[encoder.outputNames[0]];
-  return headScore(tokens.data as Float32Array, tokens.dims[2], head);
+  const x = photoFeatures(tokens.data as Float32Array, tokens.dims[2]);
+  return { score: linear(x, head.weights, head.bias), fault: findFault(x, faults) };
 }
 
 self.onmessage = async ({ data }: MessageEvent<{ id: number; photo: Pixels }>) => {
   try {
-    post({ type: 'score', id: data.id, score: await score(data.photo) });
+    post({ type: 'reading', id: data.id, ...(await read(data.photo)) });
   } catch (e) {
     console.error(e);
     session = undefined; // let the next try download again

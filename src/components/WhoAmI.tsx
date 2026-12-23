@@ -124,7 +124,7 @@ export function WhoAmI({ meals, onMeals }: WhoAmIProps) {
 
   return (
     <section
-      className="band yellow"
+      className="band peach"
       id="play"
       aria-labelledby="play-title"
       onPointerMove={(e) => {

@@ -10,9 +10,57 @@
     33.04,
     40.71
   ],
+  "picking": {
+    "pickFrom": 5,
+    "pickScore": 51.4,
+    "randomScore": 38.0,
+    "closeCall": 5,
+    "pairsRight": 0.665
+  },
   "topQuarterShare": [
     0.072,
     0.214,
     0.5
-  ]
+  ],
+  "faults": {
+    "photos": 2500,
+    "falseAlarms": 0.05,
+    "byKind": {
+      "blurry": {
+        "appealPrefers": 0.6788,
+        "flagged": 0.988,
+        "named": 0.9850202429149798,
+        "flaggedUnseen": 0.946
+      },
+      "dark": {
+        "appealPrefers": 0.5416,
+        "flagged": 0.7624,
+        "named": 0.9753410283315844,
+        "flaggedUnseen": 0.0392
+      },
+      "washed out": {
+        "appealPrefers": 0.4152,
+        "flagged": 0.8872,
+        "named": 0.9828674481514879,
+        "flaggedUnseen": 0.1964
+      },
+      "cut off": {
+        "appealPrefers": 0.5856,
+        "flagged": 0.9684,
+        "named": 0.9876084262701363,
+        "flaggedUnseen": 0.6004
+      },
+      "sideways": {
+        "appealPrefers": 0.596,
+        "flagged": 0.9504,
+        "named": 0.9907407407407407,
+        "flaggedUnseen": 0.0716
+      }
+    },
+    "putFirst": {
+      "chance": 0.16666666666666666,
+      "appealOnly": 0.0564,
+      "withDetector": 0.752
+    }
+  }
 }

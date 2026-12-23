@@ -7,7 +7,10 @@ import { downloadCard, renderTradingCard } from '../lib/tradingCard';
 
 interface CarePackProps {
   match: TwinMatch;
-  photo: AnalyzedPetPhoto;
+  /** Null on a shared page until the giver adds their own pet's photo. */
+  photo: AnalyzedPetPhoto | null;
+  photoError?: string;
+  onAddPhoto?: () => void;
   funded: Record<string, number>;
   onPaid: (petId: string, milestoneIds: string[], amountRm: number) => void;
 }
@@ -20,7 +23,7 @@ interface Receipt {
   hasCard: boolean;
 }
 
-export function CarePack({ match, photo, funded, onPaid }: CarePackProps) {
+export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid }: CarePackProps) {
   const { pet } = match;
   const isFull = (id: string) => {
     const m = pet.milestones.find((x) => x.id === id)!;
@@ -30,7 +33,8 @@ export function CarePack({ match, photo, funded, onPaid }: CarePackProps) {
     const first = pet.milestones.find((m) => !isFull(m.id));
     return first ? [first.id] : [];
   });
-  const [wantsCard, setWantsCard] = useState(true);
+  const [cardOn, setWantsCard] = useState(true);
+  const wantsCard = cardOn && photo !== null;
   const [rail, setRail] = useState<PaymentRail>('stripe_my');
   const [dedication, setDedication] = useState('');
   const [paid, setPaid] = useState<Receipt | null>(null);
@@ -55,7 +59,7 @@ export function CarePack({ match, photo, funded, onPaid }: CarePackProps) {
     ? `For ${receipt.dedication}`
     : `Helped with ${receipt.lines[0]?.label.toLowerCase() ?? 'care'}`;
   useEffect(() => {
-    if (!receipt.hasCard || !cardRef.current) return;
+    if (!receipt.hasCard || !cardRef.current || !photo) return;
     renderTradingCard(cardRef.current, photo, match, note).catch(() => undefined);
   }, [receipt.hasCard, photo, match, note]);
 
@@ -71,7 +75,7 @@ export function CarePack({ match, photo, funded, onPaid }: CarePackProps) {
   }
 
   return (
-    <section className="band blue" id="help" aria-labelledby="help-title">
+    <section className="band pine" id="help" aria-labelledby="help-title">
       <div className="pack">
         <div className="pack-pick">
           <div className="pack-pet">
@@ -112,7 +116,7 @@ export function CarePack({ match, photo, funded, onPaid }: CarePackProps) {
                 </label>
               );
             })}
-            <label className="need">
+            {photo ? <label className="need">
               <input
                 id="need-card"
                 type="checkbox"
@@ -124,7 +128,16 @@ export function CarePack({ match, photo, funded, onPaid }: CarePackProps) {
               <span className="need-note">
                 {photo.label} and {pet.name} together, to download and share
               </span>
-            </label>
+            </label> : (
+              <div className="need-add">
+                <p>
+                  Have a pet? Add their photo for a card of the two together, {rm(CARD_PRICE_RM)}. The
+                  photo stays on your device.
+                </p>
+                <button type="button" className="btn btn-line" onClick={onAddPhoto}>Add their photo</button>
+              </div>
+            )}
+            {photoError && <p className="error" role="alert">{photoError}</p>}
             <label className="field-row" htmlFor="dedication">
               <span>Who is this for? (optional)</span>
               <input
@@ -138,7 +151,7 @@ export function CarePack({ match, photo, funded, onPaid }: CarePackProps) {
             </label>
             <div className="field-row">
               <span id="rail-label">Pay with</span>
-              <div className="seg seg-on-blue" role="group" aria-labelledby="rail-label">
+              <div className="seg seg-on-pine" role="group" aria-labelledby="rail-label">
                 <button
                   type="button"
                   aria-pressed={rail === 'stripe_my'}
@@ -200,7 +213,7 @@ export function CarePack({ match, photo, funded, onPaid }: CarePackProps) {
           ) : (
             <button
               type="button"
-              className="btn btn-yellow btn-wide"
+              className="btn btn-marigold btn-wide"
               disabled={draftTotal <= 0}
               onClick={pay}
             >
@@ -211,7 +224,7 @@ export function CarePack({ match, photo, funded, onPaid }: CarePackProps) {
           <p className="fine">Demo checkout. No card is charged and no money moves.</p>
         </div>
 
-        {receipt.hasCard && (
+        {receipt.hasCard && photo && (
           <div className="pack-card">
             <canvas
               ref={cardRef}
@@ -223,7 +236,7 @@ export function CarePack({ match, photo, funded, onPaid }: CarePackProps) {
             {paid ? (
               <button
                 type="button"
-                className="btn btn-yellow"
+                className="btn btn-marigold"
                 onClick={() => cardRef.current && downloadCard(cardRef.current, pet.name)}
               >
                 <Download size={18} aria-hidden="true" /> Download card

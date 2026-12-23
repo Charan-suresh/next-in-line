@@ -4,10 +4,10 @@ import type { AnalyzedPetPhoto } from './imageBrowser';
 
 const W = 1080;
 const H = 1350;
-const BLUE = '#2628b2';
-const YELLOW = '#ffc81e';
-const PINK = '#ffd0de';
-const INK = '#15134a';
+const PINE = '#0f3d33';
+const MARIGOLD = '#ffb62e';
+const PANDAN = '#dfeedd';
+const INK = '#12322a';
 
 function fitText(ctx: CanvasRenderingContext2D, text: string, max: number, size: number, font: string) {
   let s = size;
@@ -37,12 +37,12 @@ export async function renderTradingCard(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  ctx.fillStyle = BLUE;
+  ctx.fillStyle = PINE;
   ctx.fillRect(0, 0, W, H);
   drawCover(ctx, mine, 48, 48, 486, 720);
   drawCover(ctx, twin, 546, 48, 486, 720);
 
-  ctx.fillStyle = YELLOW;
+  ctx.fillStyle = MARIGOLD;
   ctx.beginPath();
   ctx.arc(540, 768, 92, 0, 7);
   ctx.fill();
@@ -57,13 +57,13 @@ export async function renderTradingCard(
   fitText(ctx, title, W - 96, 104, display);
   ctx.fillText(title, 48, 970);
 
-  ctx.fillStyle = PINK;
+  ctx.fillStyle = PANDAN;
   const about = `${match.pet.name} has waited ${match.pet.daysWaiting} days in ${match.pet.state}`;
   fitText(ctx, about, W - 96, 40, body);
   ctx.fillText(about, 48, 1034);
 
   ctx.setLineDash([14, 14]);
-  ctx.strokeStyle = PINK;
+  ctx.strokeStyle = PANDAN;
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(48, 1096);
@@ -71,12 +71,14 @@ export async function renderTradingCard(
   ctx.stroke();
   ctx.setLineDash([]);
 
-  ctx.fillStyle = YELLOW;
+  ctx.fillStyle = MARIGOLD;
   fitText(ctx, note, W - 96, 46, `${body}`);
   ctx.fillText(note, 48, 1176);
-  ctx.fillStyle = PINK;
+  ctx.fillStyle = PANDAN;
   ctx.font = `28px ${body}`;
-  ctx.fillText('PawTwin demo card. Payment simulated, rescue profile synthetic.', 48, 1290);
+  ctx.fillText(match.pet.id.startsWith('own-')
+      ? 'PawTwin demo card. Payment simulated.'
+      : 'PawTwin demo card. Payment simulated, rescue profile synthetic.', 48, 1290);
 }
 
 export function downloadCard(canvas: HTMLCanvasElement, petName: string) {

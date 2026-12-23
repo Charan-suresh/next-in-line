@@ -214,6 +214,9 @@ export function riskAtListing(pet: ShelterPet, overrides: ProfileUpgradeOverride
   return simulateLongStayRisk({ ...pet, daysWaiting: 0 }, overrides).probabilityOver100Days;
 }
 
+/** The demo pets have no photo count, so assume one if blurry and three if not. */
+export const photosOn = (pet: ShelterPet) => pet.photoCount ?? (pet.pawpularityFlags.blur ? 1 : 3);
+
 /**
  * Predicts long-stay (>100 days) financial burden risk for a shelter pet using
  * standardized Logistic Regression weights trained on 14,993 PetFinder.my profiles.
@@ -236,7 +239,7 @@ export function predictLongStayRisk(pet: ShelterPet): LongStayRisk {
     pet.dewormed ? 0 : 1,
     pet.healthStatus !== 'healthy' ? 1 : 0,
     pet.adoptionFeeRm === 0 ? 1 : 0,
-    pet.pawpularityFlags.blur ? 1 : 3,
+    photosOn(pet),
     Math.log1p(pet.story.length),
   ];
 
@@ -335,10 +338,9 @@ export function simulateLongStayRisk(
   const isMixedDog =
     pet.species === 'dog' && /mix|local|telomian/i.test(pet.breed) ? 1 : 0;
   const isBlackCoat = /black|charcoal|obsidian/i.test(pet.colorLabel) ? 1 : 0;
-  const basePhotoCount = pet.pawpularityFlags.blur ? 1 : 3;
   const photoAmt = Math.min(
     30,
-    Math.max(0, overrides.photoCount ?? basePhotoCount),
+    Math.max(0, overrides.photoCount ?? photosOn(pet)),
   );
   const storyLen = overrides.storyWordBoost
     ? Math.max(pet.story.length * 3, 420)

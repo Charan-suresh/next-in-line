@@ -199,6 +199,42 @@ def score_thirds(x: np.ndarray, y: np.ndarray, groups: np.ndarray) -> dict:
     return {"cuts": cuts.tolist(), "topQuarterFrom": float(np.percentile(y, 75)), "thirds": rows}
 
 
+def pick_quality(x: np.ndarray, y: np.ndarray, groups: np.ndarray, draws: int = 200_000) -> dict:
+    """If the model picks one photo from a random few, how good is the pick?
+
+    These are photos of different pets: the dataset has one photo per pet, so
+    choosing between photos of the same pet is not tested here.
+    """
+    p = out_of_fold(x, y, group_folds(groups))
+    rng = np.random.default_rng(SEED)
+    picks = []
+    print("\nPhotos to choose from   model's pick   random pick   best possible   picked the best")
+    for k in (2, 3, 5, 8):
+        sets = rng.integers(0, len(y), (draws, k))
+        real, chosen = y[sets], p[sets].argmax(1)
+        got = real[np.arange(draws), chosen]
+        row = {"from": k, "pick": float(got.mean()), "random": float(real.mean()),
+               "best": float(real.max(1).mean()), "pickedBest": float((got == real.max(1)).mean())}
+        picks.append(row)
+        print(f"{k:<24}{row['pick']:12.1f}{row['random']:14.1f}{row['best']:16.1f}{row['pickedBest']:18.1%}")
+
+    a, b = rng.integers(0, len(y), (2, draws))
+    keep = y[a] != y[b]
+    gap = np.abs(p[a] - p[b])[keep]
+    right = ((p[a] > p[b]) == (y[a] > y[b]))[keep]
+    pairs = []
+    print("\nPredicted gap   pairs   higher prediction was really higher")
+    edges = [0, 1, 2, 3, 5, 8, 12, 100]
+    for lo, hi in zip(edges, edges[1:]):
+        m = (gap >= lo) & (gap < hi)
+        if not m.any():
+            continue
+        pairs.append({"from": lo, "to": hi, "pairs": int(m.sum()), "right": float(right[m].mean())})
+        print(f"{lo:>3} to {hi:<6}{m.sum():8,}{right[m].mean():12.1%}")
+    print(f"all pairs{len(gap):12,}{right.mean():12.1%}")
+    return {"picks": picks, "pairs": pairs, "pairsRight": float(right.mean())}
+
+
 def probe_photos(folder: Path) -> list[Path]:
     """Made-up pictures any machine can redraw, to compare its scores with these."""
     rng = np.random.default_rng(7)
@@ -243,6 +279,9 @@ def self_test() -> None:
     assert a["encoder"]["passes"] and not a["pixels"]["passes"]
     assert not b["encoder"]["passes"] and not b["pixels"]["passes"]
     export_head(x, real)
+    # A real signal should beat a random pick; noise should not.
+    assert pick_quality(x, real, groups, 20_000)["pairsRight"] > 0.6
+    assert abs(pick_quality(x, null, groups, 20_000)["pairsRight"] - 0.5) < 0.06
     print("\nSelf-test passed.")
 
 
@@ -282,7 +321,8 @@ def main() -> None:
     if passing:
         best = min(passing, key=lambda n: report[n]["rmse"])
         result |= {"chosen": best, "head": export_head(features[best], y),
-                   "bands": score_thirds(features[best], y, groups)}
+                   "bands": score_thirds(features[best], y, groups),
+                   "picking": pick_quality(features[best], y, groups)}
         with tempfile.TemporaryDirectory() as tmp:
             x = onnx_features(probe_photos(Path(tmp)), Path(encoders[best]))
         result["probe"] = (x @ np.array(result["head"]["weights"]) + result["head"]["bias"]).tolist()

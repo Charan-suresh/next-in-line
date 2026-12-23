@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import head from '../data/photoHead.json';
 import model from '../data/photoModel.json';
-import { encoderInput, headScore, squarePixels } from './photoInput';
-import { scoreThird } from './photoModel';
+import faults from '../data/photoFaults.json';
+import { encoderInput, findFault, linear, photoFeatures, squarePixels } from './photoInput';
+import { FAULT_TEXT, scoreThird } from './photoModel';
 
 function picture(width: number, height: number, at: (x: number, y: number) => number[]) {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -49,11 +50,29 @@ describe('photo model input', () => {
 describe('photo model output', () => {
   it('combines the class token with the average patch', () => {
     const tokens = new Float32Array([1, 2, 10, 20, 30, 40]); // class, then two patches
-    expect(headScore(tokens, 2, { bias: 5, weights: [1, 1, 0.1, 0.1] })).toBeCloseTo(13);
+    const x = photoFeatures(tokens, 2);
+    expect([...x]).toEqual([1, 2, 20, 30]);
+    expect(linear(x, [1, 1, 0.1, 0.1], 5)).toBeCloseTo(13);
   });
 
-  it('ships a head that fits the encoder', () => {
+  it('names the likeliest fault only when the photo is probably not fine', () => {
+    const detector = {
+      kinds: ['fine', 'blurry', 'dark'],
+      cut: 0.3,
+      bias: [0, 0, 0],
+      weights: [[0], [1], [2]],
+    };
+    expect(findFault(new Float32Array([0]), detector)).toBeNull();
+    expect(findFault(new Float32Array([3]), detector)).toBe('dark');
+    expect(findFault(new Float32Array([-3]), detector)).toBeNull();
+  });
+
+  it('ships heads that fit the encoder, with advice for every fault', () => {
     expect(head.weights).toHaveLength(768);
+    expect(faults.kinds[0]).toBe('fine');
+    expect(faults.bias).toHaveLength(faults.kinds.length);
+    for (const w of faults.weights) expect(w).toHaveLength(768);
+    expect(Object.keys(FAULT_TEXT)).toEqual(faults.kinds.slice(1));
   });
 
   it('sorts scores into three groups', () => {

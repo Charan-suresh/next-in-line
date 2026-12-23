@@ -34,7 +34,7 @@ function Scale({ marks }: { marks: { label: string; auc: number; main?: boolean 
 
 export function Evidence() {
   return (
-    <section className="band pink" id="evidence" aria-labelledby="evidence-title">
+    <section className="band pandan" id="evidence" aria-labelledby="evidence-title">
       <header className="head">
         <h2 id="evidence-title">What the models can and can’t do</h2>
         <p>
@@ -72,7 +72,7 @@ export function Evidence() {
           </p>
         </article>
         <article>
-          <h3>How appealing is a photo? A rough guide.</h3>
+          <h3>How appealing is a photo? A&nbsp;rough guide.</h3>
           <div className="rmse">
             <p>
               <strong>{photo.rmse.toFixed(2)}</strong> our model’s typical error

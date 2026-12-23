@@ -1,6 +1,6 @@
 import model from '../data/photoModel.json';
 import { loadImage } from './dotField';
-import type { WorkerReply } from './photoWorker';
+import type { PhotoReading, WorkerReply } from './photoWorker';
 
 export const PHOTO_MODEL = model;
 
@@ -8,7 +8,7 @@ export const PHOTO_MODEL = model;
 export const scoreThird = (score: number) => model.cuts.filter((c) => score >= c).length;
 
 interface Job {
-  resolve: (score: number) => void;
+  resolve: (reading: PhotoReading) => void;
   reject: (e: Error) => void;
 }
 const jobs = new Map<number, Job>();
@@ -34,7 +34,7 @@ function getWorker() {
     }
     const job = jobs.get(data.id);
     jobs.delete(data.id);
-    if (data.type === 'score') job?.resolve(data.score);
+    if (data.type === 'reading') job?.resolve({ score: data.score, fault: data.fault });
     else job?.reject(new Error('The photo model could not run.'));
   };
   return worker;
@@ -48,8 +48,17 @@ export function onModelProgress(tell: (loaded: number) => void) {
   };
 }
 
-/** Predicted appeal, roughly 1 to 100. The photo never leaves the browser. */
-export async function scorePhoto(url: string): Promise<number> {
+/** What to tell people about each fault the detector knows. */
+export const FAULT_TEXT: Record<string, { name: string; advice: string }> = {
+  blurry: { name: 'Looks blurry', advice: 'Tap your pet’s eyes to focus, then hold still.' },
+  dark: { name: 'Looks too dark', advice: 'Move next to a window or step outside.' },
+  'washed out': { name: 'Looks washed out', advice: 'Turn away from the strong light.' },
+  'cut off': { name: 'Looks cut off', advice: 'Step back until the whole face is in the frame.' },
+  sideways: { name: 'Looks sideways', advice: 'Rotate it upright before you post it.' },
+};
+
+/** Reads one photo. It never leaves the browser. */
+export async function readPhoto(url: string): Promise<PhotoReading> {
   const img = await loadImage(url);
   // Phone photos can be 50 megapixels; the model only sees 224 x 224.
   const shrink = Math.min(1, 1024 / Math.min(img.naturalWidth, img.naturalHeight));

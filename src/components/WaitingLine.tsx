@@ -8,7 +8,7 @@ const at = (days: number) => `${((days - START) / (END - START)) * 100}%`;
 /** The demo rescues standing on a real time axis, with the 100-day mark drawn in. */
 export function WaitingLine({ onSponsor }: { onSponsor: (petId: string) => void }) {
   return (
-    <section className="band pink" id="waiting" aria-labelledby="waiting-title">
+    <section className="band pandan" id="waiting" aria-labelledby="waiting-title">
       <header className="head">
         <h2 id="waiting-title">Four of these six passed 100 days</h2>
         <p>Each pet stands at the number of days it has waited. Pick one to help. These six are
@@ -22,7 +22,7 @@ export function WaitingLine({ onSponsor }: { onSponsor: (petId: string) => void 
           <li
             key={p.id}
             className={`line-pet ${i % 2 ? 'below' : 'above'} ${p.daysWaiting > 100 ? 'late' : ''}`}
-            style={{ ['--at' as string]: at(p.daysWaiting) }}
+            style={{ ['--at' as string]: at(p.daysWaiting), ['--i' as string]: i }}
           >
             <button type="button" onClick={() => onSponsor(p.id)}>
               <img src={p.photoUrl} alt="" loading="lazy" width={512} height={512} />

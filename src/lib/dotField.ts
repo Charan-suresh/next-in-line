@@ -112,12 +112,6 @@ export class DotField {
     this.request();
   }
 
-  /** Fly from wherever the dots are right now to a new state. */
-  morphTo(next: DotState, ms: number) {
-    this.setPair(this.from ? this.snapshot() : next, next, 0);
-    this.play(ms);
-  }
-
   play(ms: number, onTick?: (t: number) => void) {
     if (prefersReducedMotion()) {
       this.scrub(1);

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { AnalyzedPetPhoto } from '../lib/imageBrowser';
-import { onModelProgress, PHOTO_MODEL, scorePhoto, scoreThird } from '../lib/photoModel';
+import { FAULT_TEXT, onModelProgress, PHOTO_MODEL, readPhoto, scoreThird } from '../lib/photoModel';
 
 const RUNTIME_MB = 4; // the wasm runtime, compressed
 export const DOWNLOAD_MB = Math.round(PHOTO_MODEL.bytes / 1e6) + RUNTIME_MB;
 
-const THIRDS = [
+export const THIRDS = [
   { name: 'Easy to scroll past', advice: 'A new photo could help. Start with any tips marked below.' },
   { name: 'Middle of the pack', advice: 'A solid photo. Any tips marked below could lift it.' },
   { name: 'Likely to stand out', advice: 'Lead with this one.' },
@@ -14,7 +14,8 @@ const THIRDS = [
 type State =
   | { step: 'idle' | 'failed' }
   | { step: 'loading'; loaded: number }
-  | { step: 'done'; third: number };
+  | { step: 'done'; third: number }
+  | { step: 'spoiled'; fault: string };
 
 function wantsLessData() {
   const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
@@ -34,9 +35,10 @@ export function PhotoAppeal({ photo }: { photo: AnalyzedPetPhoto }) {
     const stop = onModelProgress((loaded) => {
       if (!gone) setState({ step: 'loading', loaded });
     });
-    scorePhoto(photo.previewUrl)
-      .then((score) => {
-        if (!gone) setState({ step: 'done', third: scoreThird(score) });
+    readPhoto(photo.previewUrl)
+      .then(({ score, fault }) => {
+        if (gone) return;
+        setState(fault ? { step: 'spoiled', fault } : { step: 'done', third: scoreThird(score) });
       })
       .catch(() => {
         if (gone) return;
@@ -74,6 +76,17 @@ export function PhotoAppeal({ photo }: { photo: AnalyzedPetPhoto }) {
             </p>
           </>
         )}
+        {state.step === 'spoiled' && (
+          <>
+            <p>
+              <strong>{FAULT_TEXT[state.fault].name}.</strong> {FAULT_TEXT[state.fault].advice}
+            </p>
+            <p className="fine">
+              We don’t guess how appealing a photo is when something seems wrong with it. This check
+              can be mistaken, so trust your eyes.
+            </p>
+          </>
+        )}
         {state.step === 'loading' && (
           <p>
             {state.loaded > 0 && state.loaded < PHOTO_MODEL.bytes
@@ -87,7 +100,7 @@ export function PhotoAppeal({ photo }: { photo: AnalyzedPetPhoto }) {
       </div>
       {(state.step === 'idle' || state.step === 'failed') && !asked && (
         <div className="appeal-ask">
-          <button type="button" className="btn btn-blue" onClick={() => setAsked(true)}>
+          <button type="button" className="btn btn-green" onClick={() => setAsked(true)}>
             {state.step === 'failed' ? 'Try again' : `Read ${photo.samplePetId ? `${photo.label}’s` : 'my'} photo`}
           </button>
           <p className="fine">

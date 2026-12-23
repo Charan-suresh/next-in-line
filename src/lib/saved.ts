@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'react';
+import type { ShelterPet } from '../types';
+import { type Listing, parseListing } from './listing';
+import { buildPet } from './petPhoto';
+
+const GIFTS_KEY = 'pawtwin_demo_state_v1';
+const PETS_KEY = 'pawtwin_own_pets_v1';
+
+function read(key: string): unknown {
+  try {
+    return JSON.parse(window.localStorage.getItem(key) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+/** False when private browsing or a full store refuses; the site still works. */
+function write(key: string, value: unknown): boolean {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Demo gifts, kept on this device. */
+export function useGifts() {
+  const [saved] = useState(() => (read(GIFTS_KEY) ?? {}) as Record<string, unknown>);
+  const [funded, setFunded] = useState((saved.fundedOverrides ?? {}) as Record<string, number>);
+  const [raised, setRaised] = useState(Number(saved.totalRaisedRm) || 0);
+  const [meals, setMeals] = useState(Number(saved.verifiedMeals) || 0);
+  useEffect(() => {
+    write(GIFTS_KEY, { fundedOverrides: funded, totalRaisedRm: raised, verifiedMeals: meals });
+  }, [funded, raised, meals]);
+
+  function give(petId: string, needIds: string[], amountRm: number) {
+    setFunded((prev) => {
+      const next = { ...prev };
+      for (const id of needIds) next[`${petId}:${id}`] = (next[`${petId}:${id}`] ?? 0) + 1;
+      return next;
+    });
+    setRaised((r) => r + amountRm);
+  }
+  return { funded, raised, meals, give, addMeals: (n: number) => setMeals((m) => m + n) };
+}
+
+export interface OwnPet {
+  listing: Listing;
+  /** The lead photo, as a data URL. */
+  photo: string;
+  /** Everything after `#pet=` in the pet's link. */
+  code: string;
+  pet: ShelterPet;
+}
+
+/** Pets the rescuer added on this device, newest first. */
+export function useOwnPets() {
+  const [own, setOwn] = useState<OwnPet[]>([]);
+  const [kept, setKept] = useState(true);
+
+  useEffect(() => {
+    let gone = false;
+    const rows = read(PETS_KEY);
+    void Promise.all(
+      (Array.isArray(rows) ? rows : []).map(async ({ listing: raw, photo, code }) => {
+        const listing = parseListing(raw);
+        if (!listing || typeof photo !== 'string' || typeof code !== 'string') return [];
+        return buildPet(listing, photo).then((pet) => [{ listing, photo, code, pet }], () => []);
+      }),
+    ).then((found) => {
+      if (!gone) setOwn((now) => (now.length ? now : found.flat()));
+    });
+    return () => {
+      gone = true;
+    };
+  }, []);
+
+  function change(next: OwnPet[]) {
+    setOwn(next);
+    setKept(write(PETS_KEY, next.map(({ listing, photo, code }) => ({ listing, photo, code }))));
+  }
+  return {
+    own,
+    /** False when the last change could not be stored for next time. */
+    kept,
+    save: (p: OwnPet) =>
+      change(
+        own.some((o) => o.listing.id === p.listing.id)
+          ? own.map((o) => (o.listing.id === p.listing.id ? p : o))
+          : [p, ...own],
+      ),
+    remove: (id: string) => change(own.filter((o) => o.listing.id !== id)),
+  };
+}

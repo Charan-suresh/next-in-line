@@ -3,14 +3,16 @@
 A zero-server-inference digital fundraising prototype built for **PetFinder.my – AI Fur Good** (Kaggle Hackathon).
 
 ## What It Does
-1. **Dot field:** 14,993 dots, one per pet in the Adoption Prediction dataset. The 4,197 still listed after 100 days draw the dog. Visitors can regroup the dots by wait, photos or rescuer size.
+1. **Dot field:** 14,993 dots, one per pet in the Adoption Prediction dataset. The 4,197 still listed after 100 days draw the dog. Scrolling regroups the dots by wait, photos and rescuer size.
 2. **Twin finder:** Add a pet photo and it is matched to a rescue by photo colour and light, with a bounded nudge toward pets likely to wait over 100 days. The photo's own 96 × 96 pixels rearrange into the twin. Photos never leave the device.
 3. **Photo appeal:** A DINOv2-small encoder with a ridge head runs in a web worker and places the photo in one of three broad groups. It loads only when a visitor adds a photo or asks for a reading (about 28 MB, then cached).
 4. **Care checkout (simulated):** Fund specific needs (RM 8–35), see the gateway fee and what reaches the rescuer, and download a twin card (RM 9).
 5. **Guess who's talking:** A free game that counts sponsor meals, with a behavioural bot check. Meals are held until the check has seen three answers.
-6. **Listing tester for rescuers:** Shows how photos and story length change the model's 100-day estimate.
-7. **Embed widget:** `/?embed=<pet id>` renders a small card for any site's iframe, linking back to `/?pet=<pet id>#help`.
-8. **Evidence and costs:** Validation results for all three models, including where they fall short, and an adjustable cost estimate.
+6. **Photo picker for rescuers:** Add up to eight photos of one pet and the photo model puts them in order, on the device. It says so when the leaders are too close to call.
+7. **Add a pet:** A rescuer fills in one form and gets a page people can give through (demo checkout), a link and a widget. There is no server: the listing and a photo of about 7 KB are packed into the link after `#pet=`, a part browsers never send. `src/lib/listing.ts` checks every field before showing it. Gifts are counted only on the giver's own device.
+8. **Listing tester for rescuers:** Shows how photos and story length change the model's 100-day estimate.
+9. **Embed widget:** `/?embed=<pet id>` renders a small card for any site's iframe, linking back to `/?pet=<pet id>#help`. A rescuer's own pet uses `/?embed=own#pet=…`.
+10. **Evidence and costs:** Validation results for all three models, including where they fall short, and an adjustable cost estimate.
 
 > **Important:** All shelter profiles, donations, and sponsor payouts in this demo are **synthetic / simulated**. No live PetFinder.my data is scraped or queried.
 

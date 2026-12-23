@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { SHELTER_PETS } from '../data/shelterPets';
-import { riskAtListing } from '../lib/scoring';
+import type { ShelterPet } from '../types';
+import { photosOn, riskAtListing } from '../lib/scoring';
 
-export function RescuerTool() {
-  const [petId, setPetId] = useState('my-dog-001');
+export function RescuerTool({ pets }: { pets: ShelterPet[] }) {
+  const [petId, setPetId] = useState('');
   const [photos, setPhotos] = useState(7);
   const [longStory, setLongStory] = useState(true);
-  const pet = SHELTER_PETS.find((p) => p.id === petId)!;
+  // The rescuer's newest pet comes first, so it is the one shown until they pick.
+  const pet = pets.find((p) => p.id === petId) ?? pets[0];
 
   const before = Math.round(riskAtListing(pet) * 100);
   const after = Math.round(
@@ -15,20 +16,20 @@ export function RescuerTool() {
   const fewer = before - after;
 
   return (
-    <section className="band white" id="rescuers" aria-labelledby="rescuers-title">
+    <section className="band paper" id="listing" aria-labelledby="listing-title">
       <div className="tool">
         <div className="tool-controls">
-          <h2 id="rescuers-title">For rescuers: test a listing before you post it</h2>
+          <h2 id="listing-title">See what a better listing could do</h2>
           <p>
-            Change the listing and see what our model expects for 100 pets like this one, based on
+            {pet.name}’s listing has {photosOn(pet)} {photosOn(pet) === 1 ? 'photo' : 'photos'}. Change it and see what our model expects for 100 pets like this one, based on
             PetFinder.my’s past listings.
           </p>
           <div className="thumbs" role="group" aria-label="Pet">
-            {SHELTER_PETS.map((p) => (
+            {pets.map((p) => (
               <button
                 key={p.id}
                 type="button"
-                aria-pressed={p.id === petId}
+                aria-pressed={p === pet}
                 onClick={() => setPetId(p.id)}
               >
                 <img src={p.photoUrl} alt="" width={40} height={40} />
@@ -66,6 +67,11 @@ export function RescuerTool() {
               <i key={i} className={i < after ? 'wait' : i < before ? 'gain' : ''} />
             ))}
           </div>
+          <p className="hundred-key">
+            <span><i className="dot dot-marigold" /> still waiting</span>
+            <span><i className="dot dot-home" /> home sooner</span>
+            {fewer > 0 && <span><i className="dot dot-gain" /> extra with your changes</span>}
+          </p>
           <figcaption>
             <strong aria-live="polite">{after} in 100 still waiting after 100 days</strong>
             <span>

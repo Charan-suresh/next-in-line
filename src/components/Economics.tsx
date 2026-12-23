@@ -18,7 +18,7 @@ export function Economics() {
   const share = (n: number) => `${(n / total) * 100}%`;
 
   return (
-    <section className="band white" id="costs" aria-labelledby="costs-title">
+    <section className="band paper" id="costs" aria-labelledby="costs-title">
       <div className="costs">
         <header className="head">
           <h2 id="costs-title">

@@ -72,18 +72,37 @@ export function encoderInput(photo: Pixels): Float32Array {
   return out;
 }
 
-/** Class token beside the mean of the patch tokens, then the ridge head. */
-export function headScore(
-  tokens: Float32Array,
-  dims: number,
-  head: { bias: number; weights: number[] },
-): number {
+/** Class token beside the mean of the patch tokens. */
+export function photoFeatures(tokens: Float32Array, dims: number): Float32Array {
   const patches = tokens.length / dims - 1;
-  let score = head.bias;
+  const out = new Float32Array(dims * 2);
   for (let d = 0; d < dims; d++) {
     let sum = 0;
     for (let t = 1; t <= patches; t++) sum += tokens[t * dims + d];
-    score += head.weights[d] * tokens[d] + (head.weights[dims + d] * sum) / patches;
+    out[d] = tokens[d];
+    out[dims + d] = sum / patches;
   }
-  return score;
+  return out;
+}
+
+export const linear = (x: Float32Array, weights: number[], bias: number) =>
+  weights.reduce((sum, w, i) => sum + w * x[i], bias);
+
+export interface FaultHead {
+  /** The first kind is an untouched photo; the rest are ways to spoil one. */
+  kinds: string[];
+  /** Flag the photo when the chance that it is fine falls below this. */
+  cut: number;
+  bias: number[];
+  weights: number[][];
+}
+
+/** What is wrong with the photo, or null when it looks fine. */
+export function findFault(x: Float32Array, { kinds, cut, bias, weights }: FaultHead): string | null {
+  const logits = weights.map((w, k) => linear(x, w, bias[k]));
+  const top = Math.max(...logits);
+  const odds = logits.map((v) => Math.exp(v - top));
+  if (odds[0] / odds.reduce((a, b) => a + b, 0) >= cut) return null;
+  const faults = odds.slice(1);
+  return kinds[1 + faults.indexOf(Math.max(...faults))];
 }

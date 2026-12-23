@@ -1,7 +1,7 @@
 import field from '../data/petField.json';
 import { loadImage, seededRandom, type DotState } from './dotField';
 
-export type FieldView = 'portrait' | 'wait' | 'photos' | 'rescuer';
+export type FieldView = 'wait' | 'photos' | 'rescuer';
 
 export const TOTAL_PETS = field.total;
 const LONG_WAIT = 4; // AdoptionSpeed 4: not adopted after 100 days
@@ -13,10 +13,11 @@ const pets = (field.cells as number[][]).flatMap(([speed, photos, rescuer, n]) =
 
 export const LONG_WAIT_PETS = pets.filter((p) => p.speed === LONG_WAIT).length;
 
-const YELLOW = [255, 200, 30];
-const PINK = [255, 178, 203];
-/** Pink steps back to lilac in the columns so the yellow share is easy to see. */
-const LILAC = [158, 136, 222];
+/** Marigold: still waiting. Green: home. */
+const WAITING = [255, 182, 46];
+const HOME = [47, 158, 124];
+/** Paler in the portrait, where the dots are tiny. */
+const HOME_PALE = [126, 190, 164];
 
 const VIEWS = {
   wait: { key: 'speed', labels: ['Same day', '1–7 days', '8–30 days', '31–90 days', 'Over 100'] },
@@ -38,7 +39,7 @@ export interface FieldColumn {
   top: number;
 }
 
-function layout(view: Exclude<FieldView, 'portrait'>) {
+function layout(view: FieldView) {
   const { key, labels } = VIEWS[view];
   const groups = labels.map((_, g) =>
     pets
@@ -57,7 +58,7 @@ function layout(view: Exclude<FieldView, 'portrait'>) {
   return { groups, labels, colW, pitch, perRow };
 }
 
-export function columnsFor(view: Exclude<FieldView, 'portrait'>): FieldColumn[] {
+export function columnsFor(view: FieldView): FieldColumn[] {
   const { groups, labels, pitch, perRow } = layout(view);
   return groups.map((g, i) => ({
     label: labels[i],
@@ -68,7 +69,7 @@ export function columnsFor(view: Exclude<FieldView, 'portrait'>): FieldColumn[] 
   }));
 }
 
-export function columnState(view: Exclude<FieldView, 'portrait'>): DotState {
+export function columnState(view: FieldView): DotState {
   const { groups, colW, pitch, perRow } = layout(view);
   const n = pets.length;
   const s: DotState = {
@@ -81,7 +82,7 @@ export function columnState(view: Exclude<FieldView, 'portrait'>): DotState {
     group.forEach((p, slot) => {
       s.xy[p.i * 2] = left + ((slot % perRow) + 0.5) * pitch;
       s.xy[p.i * 2 + 1] = FLOOR - (Math.floor(slot / perRow) + 0.5) * pitch;
-      s.rgb.set(p.long ? YELLOW : LILAC, p.i * 3);
+      s.rgb.set(p.long ? WAITING : HOME, p.i * 3);
     });
   });
   return s;
@@ -100,7 +101,7 @@ function shuffled<T>(items: T[], seed: number): T[] {
 /**
  * The dog. `field-portrait.png` packs tone (red), subject mask (green) and
  * which grid cells are used (blue). The mask has exactly as many cells as there
- * are long-waiting pets, so every yellow dot is one of them.
+ * are long-waiting pets, so every marigold dot is one of them.
  */
 export async function portraitState(): Promise<DotState> {
   const img = await loadImage('/field-portrait.png');
@@ -133,7 +134,7 @@ export async function portraitState(): Promise<DotState> {
     s.xy[i * 2] = ((cell % N) + 0.5) / N;
     s.xy[i * 2 + 1] = (Math.floor(cell / N) + 0.5) / N;
     s.size[i] = (long ? 0.22 + 0.92 * tone : 0.16 + 0.4 * tone) / N;
-    s.rgb.set(long ? YELLOW : PINK, i * 3);
+    s.rgb.set(long ? WAITING : HOME_PALE, i * 3);
   });
   return s;
 }

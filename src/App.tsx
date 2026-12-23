@@ -3,40 +3,54 @@ import { PawPrint } from 'lucide-react';
 import { SHELTER_PETS } from './data/shelterPets';
 import { rankRescueTwins } from './lib/scoring';
 import { type AnalyzedPetPhoto, analyzeUploadedFile, SAMPLE_PHOTOS } from './lib/imageBrowser';
+import { DayCount } from './components/DayCount';
 import { Hero } from './components/Hero';
 import { TwinStudio } from './components/TwinStudio';
 import { WaitingLine } from './components/WaitingLine';
 import { CarePack } from './components/CarePack';
 import { WhoAmI } from './components/WhoAmI';
+import { AddPet } from './components/AddPet';
+import { PhotoPicker } from './components/PhotoPicker';
 import { RescuerTool } from './components/RescuerTool';
 import { Evidence } from './components/Evidence';
 import { Economics } from './components/Economics';
 import { EmbedSection } from './components/Embed';
+import { useGifts, useOwnPets } from './lib/saved';
 import type { Species } from './types';
-
-const STORAGE_KEY = 'pawtwin_demo_state_v1';
-
-function loadSavedState(): {
-  fundedOverrides: Record<string, number>;
-  totalRaisedRm: number;
-  verifiedMeals: number;
-} {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { fundedOverrides: {}, totalRaisedRm: 0, verifiedMeals: 0 };
-    const parsed = JSON.parse(raw);
-    return {
-      fundedOverrides: parsed.fundedOverrides ?? {},
-      totalRaisedRm: Number(parsed.totalRaisedRm) || 0,
-      verifiedMeals: Number(parsed.verifiedMeals) || 0,
-    };
-  } catch {
-    return { fundedOverrides: {}, totalRaisedRm: 0, verifiedMeals: 0 };
-  }
-}
 
 const scrollTo = (id: string) =>
   requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
+
+const SHADOW = SHELTER_PETS.find((p) => p.id === 'my-dog-003')!;
+
+const NAV = [
+  ['twin', 'Find a twin'],
+  ['waiting', 'Who’s waiting'],
+  ['play', 'Play'],
+  ['rescuers', 'For rescuers'],
+  ['costs', 'Costs'],
+] as const;
+
+/** Sections without their own link light up their neighbour's. */
+const PART_OF: Record<string, string> = { add: 'rescuers', listing: 'rescuers' };
+
+/** Id of the section crossing the middle of the screen. */
+function useSectionInView() {
+  const [id, setId] = useState('');
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          setId((now) => (isIntersecting ? target.id : now === target.id ? '' : now));
+        }
+      },
+      { rootMargin: '-50% 0px -50% 0px' },
+    );
+    document.querySelectorAll('main > section').forEach((s) => io.observe(s));
+    return () => io.disconnect();
+  }, []);
+  return id;
+}
 
 /** `/?pet=<id>` comes from the embed widget and opens straight on that pet. */
 function linkedPet(): string {
@@ -45,28 +59,18 @@ function linkedPet(): string {
 }
 
 export default function App() {
-  const saved = useMemo(loadSavedState, []);
+  const { funded, raised, meals, give, addMeals } = useGifts();
+  const { own, kept, save, remove } = useOwnPets();
+  const [picked, setPicked] = useState<string[]>([]);
+  const pets = useMemo(() => [...own.map((o) => o.pet), ...SHELTER_PETS], [own]);
+  const here = useSectionInView();
   const [photo, setPhoto] = useState<AnalyzedPetPhoto>(SAMPLE_PHOTOS[0]);
   const [species, setSpecies] = useState<Species | 'all'>('all');
   const [twinId, setTwinId] = useState('');
   const [helpId, setHelpId] = useState(linkedPet);
-  const [funded, setFunded] = useState(saved.fundedOverrides);
-  const [raised, setRaised] = useState(saved.totalRaisedRm);
-  const [meals, setMeals] = useState(saved.verifiedMeals);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ fundedOverrides: funded, totalRaisedRm: raised, verifiedMeals: meals }),
-      );
-    } catch {
-      // Private browsing can refuse storage; the demo still works without it.
-    }
-  }, [funded, raised, meals]);
 
   useEffect(() => {
     const id = window.location.hash.slice(1);
@@ -87,11 +91,11 @@ export default function App() {
       rankRescueTwins(
         features,
         species,
-        SHELTER_PETS.filter((p) => p.id !== photo.samplePetId),
+        pets.filter((p) => p.id !== photo.samplePetId),
       ),
-    [features, species, photo.samplePetId],
+    [features, species, photo.samplePetId, pets],
   );
-  const everyone = useMemo(() => rankRescueTwins(features, 'all', SHELTER_PETS), [features]);
+  const everyone = useMemo(() => rankRescueTwins(features, 'all', pets), [features, pets]);
   const twin = matches.find((m) => m.pet.id === twinId) ?? matches[0];
   const helping = everyone.find((m) => m.pet.id === helpId) ?? twin;
 
@@ -132,13 +136,13 @@ export default function App() {
           <PawPrint size={24} aria-hidden="true" /> PawTwin
         </a>
         <nav aria-label="Sections">
-          <a href="#twin">Find a twin</a>
-          <a href="#waiting">Who’s waiting</a>
-          <a href="#play">Play</a>
-          <a href="#rescuers">For rescuers</a>
-          <a href="#costs">Costs</a>
+          {NAV.map(([id, label]) => (
+            <a key={id} href={`#${id}`} aria-current={(PART_OF[here] ?? here) === id ? 'true' : undefined}>
+              {label}
+            </a>
+          ))}
         </nav>
-        <button type="button" className="btn btn-yellow" onClick={() => help(helping.pet.id)}>
+        <button type="button" className="btn btn-marigold" onClick={() => help(helping.pet.id)}>
           {raised > 0 ? `RM ${raised} given` : `Help ${helping.pet.name}`}
         </button>
       </header>
@@ -182,29 +186,37 @@ export default function App() {
           match={helping}
           photo={photo}
           funded={funded}
-          onPaid={(petId, ids, amount) => {
-            setFunded((prev) => {
-              const next = { ...prev };
-              for (const id of ids) next[`${petId}:${id}`] = (next[`${petId}:${id}`] ?? 0) + 1;
-              return next;
-            });
-            setRaised((r) => r + amount);
+          onPaid={give}
+        />
+        <WhoAmI meals={meals} onMeals={addMeals} />
+        <PhotoPicker
+          onUse={(previews) => {
+            setPicked(previews);
+            scrollTo('add');
           }}
         />
-        <WhoAmI meals={meals} onMeals={(n) => setMeals((m) => m + n)} />
-        <RescuerTool />
+        <AddPet own={own} kept={kept} picked={picked} onSave={save} onRemove={remove} />
+        <RescuerTool pets={pets} />
         <Evidence />
         <Economics />
-        <EmbedSection />
+        <EmbedSection own={own} />
       </main>
-      <footer className="band blue foot">
-        <h2>Someone is on day 215</h2>
-        <button type="button" className="btn btn-yellow" onClick={() => help('my-dog-003')}>
-          Help Shadow
-        </button>
+      <footer className="band pine foot">
+        <div className="foot-call">
+          <div>
+            <h2>
+              Shadow is on day <DayCount days={SHADOW.daysWaiting} />
+            </h2>
+            <button type="button" className="btn btn-marigold" onClick={() => help(SHADOW.id)}>
+              Help Shadow
+            </button>
+          </div>
+          <img src={SHADOW.photoUrl} alt="Shadow, an older dark-coated dog" loading="lazy" width={512} height={512} />
+        </div>
         <p className="fine">
           PawTwin is a prototype for the PetFinder.my AI Fur Good hackathon. The six rescues,
-          payments and sponsors are made up, and the pet portraits are AI-generated. The dots and
+          payments and sponsors are made up, and the pet portraits are AI-generated. Pets you add are
+          kept on this device and in the links you share, not on a server. The dots and
           the models come from PetFinder.my’s published competition datasets. Nothing is collected
           from the live PetFinder.my site.
         </p>

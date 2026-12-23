@@ -59,6 +59,8 @@ export interface ShelterPet {
   avatarAccent: string;
   avatarCoat: string;
   photoUrl?: string;
+  /** Photos on the listing, when known. */
+  photoCount?: number;
   milestones: FundingMilestone[];
 }
 

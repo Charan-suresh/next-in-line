@@ -25,7 +25,7 @@ const meanColour = (f: ColorFeatureVector) =>
   `rgb(${[f.redMean, f.greenMean, f.blueMean].map((v) => Math.round(v * 255)).join(' ')})`;
 
 export function ageText(months: number) {
-  if (months < 24) return `${months} months`;
+  if (months < 24) return `${months} ${months === 1 ? 'month' : 'months'}`;
   const years = Math.floor(months / 12);
   return `${years} years`;
 }
@@ -37,7 +37,7 @@ export function TwinStudio(props: TwinStudioProps) {
   const passed = photo.analysis.tips.filter((t) => t.passed).length;
 
   return (
-    <section className="band white" id="twin" aria-labelledby="twin-title">
+    <section className="band paper" id="twin" aria-labelledby="twin-title">
       <div
         className={`studio ${dragging ? 'is-dragging' : ''}`}
         onDragOver={(e) => {
@@ -72,7 +72,7 @@ export function TwinStudio(props: TwinStudioProps) {
           <div className="picker">
             <button
               type="button"
-              className="btn btn-blue"
+              className="btn btn-green"
               onClick={props.onAddPhoto}
               disabled={loading}
             >
@@ -130,7 +130,7 @@ export function TwinStudio(props: TwinStudioProps) {
               </dl>
               <button
                 type="button"
-                className="btn btn-yellow"
+                className="btn btn-marigold"
                 onClick={() => props.onSponsor(pet.id)}
               >
                 <Heart size={18} aria-hidden="true" /> Help {pet.name}
