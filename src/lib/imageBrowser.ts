@@ -5,6 +5,8 @@ export interface AnalyzedPetPhoto {
   label: string;
   species: Species;
   previewUrl: string;
+  /** Set on samples, which are photos of rescues in the demo catalogue. */
+  samplePetId?: string;
   analysis: PhotoAnalysis;
 }
 
@@ -12,6 +14,10 @@ export async function analyzeUploadedFile(
   file: File,
   species: Species,
 ): Promise<AnalyzedPetPhoto> {
+  if (file.type && !file.type.startsWith('image/')) {
+    throw new Error('That file is not a photo. Try a JPG, PNG or WebP.');
+  }
+
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
@@ -22,7 +28,7 @@ export async function analyzeUploadedFile(
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const el = new Image();
     el.onload = () => resolve(el);
-    el.onerror = () => reject(new Error('Invalid image file. Try a JPG, PNG, or WebP photo.'));
+    el.onerror = () => reject(new Error('This browser cannot open that photo. Try a JPG, PNG or WebP.'));
     el.src = dataUrl;
   });
 
@@ -41,7 +47,7 @@ export async function analyzeUploadedFile(
   const analysis = analyzePhoto(features);
 
   return {
-    label: file.name.replace(/\.[^.]+$/, ''),
+    label: 'Your pet',
     species,
     previewUrl: dataUrl,
     analysis,
@@ -50,7 +56,8 @@ export async function analyzeUploadedFile(
 
 export const SAMPLE_PHOTOS: AnalyzedPetPhoto[] = [
   {
-    label: 'Sunny Ginger Cat (Sample)',
+    label: 'Milo',
+    samplePetId: 'my-cat-002',
     species: 'cat',
     previewUrl: '/pets/milo.jpg',
     analysis: analyzePhoto({
@@ -65,7 +72,8 @@ export const SAMPLE_PHOTOS: AnalyzedPetPhoto[] = [
     }),
   },
   {
-    label: 'Park Dog Portrait (Sample)',
+    label: 'Kopi',
+    samplePetId: 'my-dog-001',
     species: 'dog',
     previewUrl: '/pets/kopi.jpg',
     analysis: analyzePhoto({
@@ -80,7 +88,8 @@ export const SAMPLE_PHOTOS: AnalyzedPetPhoto[] = [
     }),
   },
   {
-    label: 'Dim Indoor Shot (Sample)',
+    label: 'Shadow',
+    samplePetId: 'my-dog-003',
     species: 'dog',
     previewUrl: '/pets/shadow.jpg',
     analysis: analyzePhoto({

@@ -99,6 +99,28 @@ describe('rankRescueTwins', () => {
   });
 });
 
+describe('twin colour matching', () => {
+  const byName = (name: string) => SHELTER_PETS.find((p) => p.name === name)!;
+  const twinOf = (name: string) =>
+    rankRescueTwins(
+      byName(name).features,
+      'all',
+      SHELTER_PETS.filter((p) => p.name !== name),
+    )[0].pet.name;
+
+  it('pairs warm coats with warm coats and dark with dark', () => {
+    expect(['Kopi', 'Teh Tarik']).toContain(twinOf('Milo'));
+    expect(['Milo', 'Teh Tarik']).toContain(twinOf('Kopi'));
+    expect(['Nori', 'Mochi']).toContain(twinOf('Shadow'));
+  });
+
+  it('never lets urgency outrank a clear colour mismatch', () => {
+    const ranked = rankRescueTwins(byName('Milo').features, 'all', SHELTER_PETS);
+    const rank = (n: string) => ranked.findIndex((m) => m.pet.name === n);
+    expect(rank('Kopi')).toBeLessThan(rank('Shadow'));
+  });
+});
+
 describe('simulateLongStayRisk', () => {
   it('lowers predicted long-stay risk when a rescuer adds photos and fixes blur', () => {
     const shadow = SHELTER_PETS.find((p) => p.id === 'my-dog-003')!;

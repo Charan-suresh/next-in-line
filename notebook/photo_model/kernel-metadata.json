@@ -1,0 +1,16 @@
+{
+  "id": "charans007/pawtwin-photo-model",
+  "title": "PawTwin photo model",
+  "code_file": "photo_model.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "false",
+  "enable_internet": "true",
+  "dataset_sources": [],
+  "competition_sources": [
+    "petfinder-ai-fur-good"
+  ],
+  "kernel_sources": []
+}

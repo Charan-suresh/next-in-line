@@ -123,7 +123,7 @@ export const SHELTER_PETS: ShelterPet[] = [
     shelterName: 'Island Stray Haven (Demo)',
     rescuerType: 'shelter',
     story:
-      'Sweet seven-year-old gentleman who watches over the younger pups. Senior dark-coated dogs wait longest for adoption.',
+      'Sweet seven-year-old gentleman who watches over the younger pups. His paw is healing, and a soft bed helps.',
     vaccinated: true,
     dewormed: true,
     sterilized: true,

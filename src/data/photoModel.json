@@ -1,0 +1,18 @@
+{
+  "encoder": "DINOv2-small",
+  "bytes": 24451943,
+  "photos": 9912,
+  "rmse": 17.84,
+  "rmseAverage": 20.59,
+  "gain": 0.134,
+  "maeTop": 41,
+  "cuts": [
+    33.04,
+    40.71
+  ],
+  "topQuarterShare": [
+    0.072,
+    0.214,
+    0.5
+  ]
+}

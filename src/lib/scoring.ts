@@ -157,40 +157,40 @@ export function analyzePhoto(features: ColorFeatureVector): PhotoAnalysis {
   const tips: CoachingTip[] = [
     {
       key: 'blur',
-      label: 'Sharp Focus',
+      label: 'Focus',
       impact: estimatedFlags.blur ? '+12' : 'good',
       message: estimatedFlags.blur
-        ? 'Slight motion blur detected — tap your pet’s eyes to lock focus before shooting.'
-        : 'Crisp focus detected. Clear eyes boost adoption page views significantly.',
+        ? 'A little soft. Tap your pet’s eyes to lock focus before you shoot.'
+        : 'In focus. Fur and eyes read clearly.',
       passed: !estimatedFlags.blur,
     },
     {
       key: 'lighting',
-      label: 'Natural Lighting',
+      label: 'Light',
       impact: wellLit ? 'good' : '+8',
       message: wellLit
-        ? 'Balanced exposure — your pet’s coat details read clearly.'
+        ? 'Well exposed. Coat detail is easy to see.'
         : features.brightness < 0.35
-          ? 'Photo looks a bit dark. Move near a window or shoot outdoors in soft shade.'
-          : 'Slightly overexposed. Lower exposure slightly to keep fur texture rich.',
+          ? 'A bit dark. Try next to a window, or outside in soft shade.'
+          : 'A bit bright. Lower the exposure to keep fur texture.',
       passed: wellLit,
     },
     {
       key: 'contrast',
-      label: 'Subject Separation',
+      label: 'Background',
       impact: balancedContrast ? 'good' : '+6',
       message: balancedContrast
-        ? 'Good contrast between your pet and the background.'
-        : 'Low background contrast. A plain blanket or green grass helps your pet pop.',
+        ? 'Your pet stands out from the background.'
+        : 'Your pet blends in. Try a plain blanket or grass behind them.',
       passed: balancedContrast,
     },
     {
       key: 'near',
-      label: 'Close-Up Framing',
+      label: 'Distance',
       impact: estimatedFlags.near ? 'good' : '+5',
       message: estimatedFlags.near
-        ? 'Strong close-up presence — great for mobile feed cards.'
-        : 'Step one pace closer and shoot at eye level for stronger emotional connection.',
+        ? 'Close enough to fill the frame.'
+        : 'Step one pace closer and shoot at eye level.',
       passed: estimatedFlags.near,
     },
   ];
@@ -203,6 +203,15 @@ export function analyzePhoto(features: ColorFeatureVector): PhotoAnalysis {
     tips,
     modelVersion: `${paw.model} + visual-lift (n=${paw.datasetRows})`,
   };
+}
+
+/**
+ * The trained model's estimate as if the pet had just been listed. Leaves out the
+ * hand-set bump for pets already past 90 days, so the number shown to visitors is
+ * the logistic regression from the notebook and nothing else.
+ */
+export function riskAtListing(pet: ShelterPet, overrides: ProfileUpgradeOverrides = {}): number {
+  return simulateLongStayRisk({ ...pet, daysWaiting: 0 }, overrides).probabilityOver100Days;
 }
 
 /**
@@ -244,20 +253,20 @@ export function predictLongStayRisk(pet: ShelterPet): LongStayRisk {
 
   const reasons: string[] = [];
   if (pet.ageMonths >= 60) {
-    reasons.push('Senior pet (5+ yrs) waits significantly longer');
+    reasons.push('Five years or older');
   } else if (pet.ageMonths >= 24) {
-    reasons.push('Adult pet faces lower browse-to-adopt rate');
+    reasons.push('Adult, not a puppy or kitten');
   }
   if (!pet.dewormed) {
-    reasons.push('Deworming pending (+risk in trained model)');
+    reasons.push('Not dewormed yet');
   }
   if (pet.healthStatus === 'special_needs') {
-    reasons.push('Special medical needs require steady funding');
+    reasons.push('Needs ongoing medical care');
   } else if (pet.healthStatus === 'minor_injury') {
-    reasons.push('Healing injury delays adoption readiness');
+    reasons.push('Still healing from an injury');
   }
   if (pet.pawpularityFlags.blur || !pet.pawpularityFlags.eyes) {
-    reasons.push('Blurry listing photo lowers appeal (-3.20 pts in Ridge model)');
+    reasons.push('Listing photo is blurry');
   }
   if (pet.daysWaiting > 90) {
     reasons.push(`Already waiting ${pet.daysWaiting} days`);
@@ -380,29 +389,18 @@ export function simulateLongStayRisk(
   };
 }
 
-function cosineSimilarity(a: number[], b: number[]): number {
-  let dot = 0;
-  let magA = 0;
-  let magB = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i] * b[i];
-    magA += a[i] * a[i];
-    magB += b[i] * b[i];
-  }
-  const denom = Math.sqrt(magA) * Math.sqrt(magB);
-  return denom === 0 ? 0 : clamp(dot / denom, 0, 1);
-}
-
-function toEmbedding(f: ColorFeatureVector): number[] {
-  return [
-    (f.warmth + 1) / 2,
-    f.brightness,
-    f.contrast,
-    f.saturation,
-    f.redMean,
-    f.greenMean,
-    f.blueMean,
-  ];
+/**
+ * Colour similarity between two photos, 0..1. Uses distance rather than cosine:
+ * these features are all positive, so cosine rated every pair above 0.9 and the
+ * urgency nudge ended up choosing the twin on its own.
+ */
+export function colourSimilarity(a: ColorFeatureVector, b: ColorFeatureVector): number {
+  const distance =
+    ((a.warmth - b.warmth) * 1.5) ** 2 +
+    (a.saturation - b.saturation) ** 2 +
+    (a.brightness - b.brightness) ** 2 +
+    0.5 * (a.contrast - b.contrast) ** 2;
+  return Math.exp(-distance / 0.12);
 }
 
 /**
@@ -414,7 +412,6 @@ export function rankRescueTwins(
   preferredSpecies: Species | 'all',
   pets: ShelterPet[],
 ): TwinMatch[] {
-  const userVec = toEmbedding(userFeatures);
   const pool =
     preferredSpecies === 'all'
       ? pets
@@ -425,7 +422,7 @@ export function rankRescueTwins(
   return candidates
     .map((pet) => {
       const visualSimilarity = Number(
-        cosineSimilarity(userVec, toEmbedding(pet.features)).toFixed(3),
+        colourSimilarity(userFeatures, pet.features).toFixed(3),
       );
       const longStayRisk = predictLongStayRisk(pet);
       const urgencyBoost = Number((longStayRisk.probabilityOver100Days * 0.14).toFixed(3));

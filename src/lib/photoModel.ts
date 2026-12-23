@@ -1,0 +1,71 @@
+import model from '../data/photoModel.json';
+import { loadImage } from './dotField';
+import type { WorkerReply } from './photoWorker';
+
+export const PHOTO_MODEL = model;
+
+/** 0, 1 or 2: the lower, middle or upper third of photos the model was tested on. */
+export const scoreThird = (score: number) => model.cuts.filter((c) => score >= c).length;
+
+interface Job {
+  resolve: (score: number) => void;
+  reject: (e: Error) => void;
+}
+const jobs = new Map<number, Job>();
+const listeners = new Set<(loaded: number) => void>();
+let worker: Worker | undefined;
+let nextId = 0;
+
+function failAll() {
+  for (const job of jobs.values()) job.reject(new Error('The photo model stopped.'));
+  jobs.clear();
+  worker?.terminate();
+  worker = undefined;
+}
+
+function getWorker() {
+  if (worker) return worker;
+  worker = new Worker(new URL('./photoWorker.ts', import.meta.url), { type: 'module' });
+  worker.onerror = failAll;
+  worker.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
+    if (data.type === 'progress') {
+      for (const tell of listeners) tell(data.loaded);
+      return;
+    }
+    const job = jobs.get(data.id);
+    jobs.delete(data.id);
+    if (data.type === 'score') job?.resolve(data.score);
+    else job?.reject(new Error('The photo model could not run.'));
+  };
+  return worker;
+}
+
+/** Bytes of the model downloaded so far. Returns the unsubscribe. */
+export function onModelProgress(tell: (loaded: number) => void) {
+  listeners.add(tell);
+  return () => {
+    listeners.delete(tell);
+  };
+}
+
+/** Predicted appeal, roughly 1 to 100. The photo never leaves the browser. */
+export async function scorePhoto(url: string): Promise<number> {
+  const img = await loadImage(url);
+  // Phone photos can be 50 megapixels; the model only sees 224 x 224.
+  const shrink = Math.min(1, 1024 / Math.min(img.naturalWidth, img.naturalHeight));
+  const width = Math.round(img.naturalWidth * shrink);
+  const height = Math.round(img.naturalHeight * shrink);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas is unavailable in this browser.');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, width, height);
+  const { data } = ctx.getImageData(0, 0, width, height);
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    jobs.set(id, { resolve, reject });
+    getWorker().postMessage({ id, photo: { data, width, height } }, [data.buffer]);
+  });
+}

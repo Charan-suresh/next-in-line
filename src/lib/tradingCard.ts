@@ -1,114 +1,87 @@
 import type { TwinMatch } from '../types';
+import { drawCover, loadImage } from './dotField';
 import type { AnalyzedPetPhoto } from './imageBrowser';
 
-export function downloadTradingCard(
+const W = 1080;
+const H = 1350;
+const BLUE = '#2628b2';
+const YELLOW = '#ffc81e';
+const PINK = '#ffd0de';
+const INK = '#15134a';
+
+function fitText(ctx: CanvasRenderingContext2D, text: string, max: number, size: number, font: string) {
+  let s = size;
+  do {
+    ctx.font = `${s}px ${font}`;
+    s -= 2;
+  } while (ctx.measureText(text).width > max && s > 18);
+}
+
+/** Draws the collector card: your pet and its rescue twin, side by side. */
+export async function renderTradingCard(
+  canvas: HTMLCanvasElement,
   photo: AnalyzedPetPhoto,
   match: TwinMatch,
-  sponsorNote: string,
-): void {
-  const width = 720;
-  const height = 420;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  note: string,
+): Promise<void> {
+  const [mine, twin] = await Promise.all([
+    loadImage(photo.previewUrl),
+    loadImage(match.pet.photoUrl ?? photo.previewUrl),
+    document.fonts.load('80px "Bagel Fat One"'),
+    document.fonts.load('600 32px "Instrument Sans"'),
+  ]);
+  const display = '"Bagel Fat One", system-ui, sans-serif';
+  const body = '"Instrument Sans", system-ui, sans-serif';
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // Background gradient
-  const grad = ctx.createLinearGradient(0, 0, width, height);
-  grad.addColorStop(0, '#fff7ed');
-  grad.addColorStop(0.55, '#fdece4');
-  grad.addColorStop(1, '#e6f6f4');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = BLUE;
+  ctx.fillRect(0, 0, W, H);
+  drawCover(ctx, mine, 48, 48, 486, 720);
+  drawCover(ctx, twin, 546, 48, 486, 720);
 
-  // Outer card frame
-  ctx.strokeStyle = '#e05a2b';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(16, 16, width - 32, height - 32);
+  ctx.fillStyle = YELLOW;
+  ctx.beginPath();
+  ctx.arc(540, 768, 92, 0, 7);
+  ctx.fill();
+  ctx.fillStyle = INK;
+  ctx.textAlign = 'center';
+  ctx.font = `58px ${display}`;
+  ctx.fillText('twins', 540, 786);
 
-  // Header badge
-  ctx.fillStyle = '#e05a2b';
-  ctx.fillRect(44, 44, 240, 32);
+  ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
-  ctx.fillText('PAWTWIN · AI FUR GOOD', 58, 65);
+  const title = `${photo.label} & ${match.pet.name}`;
+  fitText(ctx, title, W - 96, 104, display);
+  ctx.fillText(title, 48, 970);
 
-  // Main title
-  ctx.fillStyle = '#221b16';
-  ctx.font = 'bold 34px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`Rescue Twin: ${match.pet.name}`, 44, 128);
+  ctx.fillStyle = PINK;
+  const about = `${match.pet.name} has waited ${match.pet.daysWaiting} days in ${match.pet.state}`;
+  fitText(ctx, about, W - 96, 40, body);
+  ctx.fillText(about, 48, 1034);
 
-  ctx.fillStyle = '#66584d';
-  ctx.font = '18px system-ui, -apple-system, sans-serif';
-  ctx.fillText(
-    `${match.pet.breed} · ${match.pet.state} · Waiting ${match.pet.daysWaiting} days`,
-    44,
-    160,
-  );
+  ctx.setLineDash([14, 14]);
+  ctx.strokeStyle = PINK;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(48, 1096);
+  ctx.lineTo(W - 48, 1096);
+  ctx.stroke();
+  ctx.setLineDash([]);
 
-  // Score tiles
-  const drawTile = (
-    x: number,
-    y: number,
-    w: number,
-    label: string,
-    value: string,
-    color: string,
-  ) => {
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(x, y, w, 92);
-    ctx.strokeStyle = '#eadfd4';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, w, 92);
-    ctx.fillStyle = '#66584d';
-    ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
-    ctx.fillText(label.toUpperCase(), x + 16, y + 28);
-    ctx.fillStyle = color;
-    ctx.font = 'bold 32px system-ui, -apple-system, sans-serif';
-    ctx.fillText(value, x + 16, y + 70);
-  };
+  ctx.fillStyle = YELLOW;
+  fitText(ctx, note, W - 96, 46, `${body}`);
+  ctx.fillText(note, 48, 1176);
+  ctx.fillStyle = PINK;
+  ctx.font = `28px ${body}`;
+  ctx.fillText('PawTwin demo card. Payment simulated, rescue profile synthetic.', 48, 1290);
+}
 
-  drawTile(
-    44,
-    194,
-    196,
-    'Pawpularity',
-    `${photo.analysis.pawpularityScore}/100`,
-    '#e05a2b',
-  );
-  drawTile(
-    260,
-    194,
-    196,
-    'Visual Match',
-    `${Math.round(match.visualSimilarity * 100)}%`,
-    '#0f766e',
-  );
-  drawTile(
-    476,
-    194,
-    200,
-    'Photo Grade',
-    `Grade ${photo.analysis.grade}`,
-    '#b45309',
-  );
-
-  // Sponsor note footer
-  ctx.fillStyle = '#221b16';
-  ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
-  ctx.fillText(sponsorNote, 44, 340);
-
-  ctx.fillStyle = '#66584d';
-  ctx.font = '14px system-ui, -apple-system, sans-serif';
-  ctx.fillText(
-    'Generated locally in-browser · Demo card (simulated fundraising prototype for PetFinder.my)',
-    44,
-    370,
-  );
-
+export function downloadCard(canvas: HTMLCanvasElement, petName: string) {
   const link = document.createElement('a');
-  link.download = `pawtwin-${match.pet.name.toLowerCase().replace(/\s+/g, '-')}.png`;
+  link.download = `pawtwin-${petName.toLowerCase().replace(/\s+/g, '-')}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
 }
