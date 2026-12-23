@@ -1,8 +1,11 @@
 import weights from '../data/trainedWeights.json';
 import photo from '../data/photoModel.json';
+import twin from '../data/twinResults.json';
+import wait from '../data/waitResults.json';
 
-const { longStayRisk: stay, botGuard: bot } = weights;
+const { botGuard: bot } = weights;
 const fmt = (n: number) => n.toLocaleString('en-US');
+const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 function Scale({ marks }: { marks: { label: string; auc: number; main?: boolean }[] }) {
   return (
@@ -38,24 +41,41 @@ export function Evidence() {
       <header className="head">
         <h2 id="evidence-title">What the models can and can’t do</h2>
         <p>
-          All three run in your browser. Scores are from 5-fold cross-validation, so each model is
-          tested on data it hasn’t seen.
+          All four run in your browser, and each was tested on data it hadn’t seen.
         </p>
       </header>
       <div className="evidence">
         <article>
+          <h3>Who is your pet’s twin? Much better than chance.</h3>
+          <div className="rmse">
+            <p>
+              <strong>{pct(twin.now.alike)}</strong> of picks share species, main colour and fur length
+            </p>
+            <p>
+              <strong>{pct(twin.random.alike)}</strong> for a random pick, and {pct(twin.before.alike)} for
+              the average-colour matching we used before
+            </p>
+          </div>
+          <p>
+            Tested on {fmt(twin.pets)} past listings, choosing from {twin.lineup} pets each time. The pick was
+            the same species {(twin.now.species * 100).toFixed(1)}% of the time, but the same main colour only{' '}
+            {pct(twin.now.colour)}. A pet matching on all three was there to pick {pct(twin.possible)} of the time.
+          </p>
+        </article>
+        <article>
           <h3>Who will wait over 100 days? Useful.</h3>
           <Scale
             marks={[
-              { label: 'Logistic regression, used here', auc: stay.cvAucLogistic, main: true },
-              { label: 'Gradient boosting', auc: stay.cvAucGbm },
+              { label: 'Every question answered, used here', auc: wait.auc, main: true },
+              { label: 'Optional questions skipped', auc: wait.aucSkipped },
+              { label: 'Our earlier model', auc: wait.aucBefore },
             ]}
           />
           <p>
-            Trained on {fmt(stay.datasetRows)} past listings. It works about as well for dogs (
-            {stay.subgroupAuc.dogs.toFixed(3)}) as for cats ({stay.subgroupAuc.cats.toFixed(3)}). We
-            use the simpler model because it fits in a few kilobytes. When ranking twins, pets
-            already past 90 days also get a fixed boost that we set by hand.
+            Trained on {fmt(wait.rows)} past listings and tested on rescuers it hadn’t seen. People
+            listing a single pet wait longest: {pct(wait.onePet.real)} of their pets were still
+            there after 100 days, and it expected {pct(wait.onePet.said)}. If they skip the question
+            about how many they’ve listed, it says {pct(wait.onePet.saidSkipped)}, which is too hopeful.
           </p>
         </article>
         <article>

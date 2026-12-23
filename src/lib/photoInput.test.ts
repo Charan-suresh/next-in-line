@@ -40,7 +40,7 @@ describe('photo model input', () => {
   });
 
   it('scales colours the way the encoder expects', () => {
-    const x = encoderInput(picture(224, 224, () => [255, 0, 255]));
+    const x = encoderInput(squarePixels(picture(224, 224, () => [255, 0, 255])));
     expect(x).toHaveLength(3 * 224 * 224);
     expect(x[0]).toBeCloseTo((1 - 0.485) / 0.229, 4);
     expect(x[224 * 224]).toBeCloseTo(-0.456 / 0.224, 4);

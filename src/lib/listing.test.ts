@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { daysSince, type Listing, packLink, parseListing, toPet, unpackLink } from './listing';
-import { riskAtListing } from './scoring';
+import { waitChance } from './waitModel';
 
 const listing: Listing = {
   id: 'own-abc123', name: 'Bubur 🐾', species: 'dog', breed: '', ageMonths: 18, gender: 'female',
@@ -39,6 +39,11 @@ describe('parseListing', () => {
     }
   });
 
+  it('keeps optional answers and drops ones that make no sense', () => {
+    expect(parseListing({ ...listing, fur: 2, size: 3, rescuerListings: 0 })).toEqual({ ...listing, fur: 2, size: 3, rescuerListings: 0 });
+    expect(parseListing({ ...listing, fur: 'long', size: null })).toEqual(listing);
+  });
+
   it('caps long text and large amounts', () => {
     const l = parseListing({
       ...listing,
@@ -58,10 +63,11 @@ describe('toPet', () => {
   });
 
   it('gives the wait model the real photo count, coat and breed', () => {
-    const risk = (change: Partial<Listing>) => riskAtListing(toPet({ ...listing, ...change }, '', features));
+    const risk = (change: Partial<Listing>) => waitChance(toPet({ ...listing, ...change }, '', features));
     expect(risk({ photoCount: 8 })).toBeLessThan(risk({ photoCount: 1 }));
     expect(risk({ colour: 'White' })).toBeLessThan(risk({}));
     expect(risk({ breed: 'Poodle' })).toBeLessThan(risk({}));
-    expect(riskAtListing(toPet(listing, '', features), { photoCount: 3 })).toBe(risk({}));
+    expect(waitChance(toPet(listing, '', features), { photoCount: 3 })).toBe(risk({}));
+    expect(risk({ rescuerListings: 0 })).toBeGreaterThan(risk({ rescuerListings: 3 }));
   });
 });

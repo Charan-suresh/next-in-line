@@ -1,0 +1,50 @@
+{
+ "names": [
+  "dog",
+  "mostly black",
+  "mostly brown",
+  "mostly golden",
+  "mostly yellow",
+  "mostly cream",
+  "mostly gray",
+  "mostly white",
+  "some black",
+  "some brown",
+  "some golden",
+  "some yellow",
+  "some cream",
+  "some gray",
+  "some white",
+  "short fur",
+  "long fur",
+  "size"
+ ],
+ "weights": [
+  -4.767,
+  -0.98,
+  -0.9371,
+  -1.694,
+  -1.929,
+  -2.388,
+  -1.332,
+  -1.709,
+  -0.98,
+  -0.006059,
+  -0.1488,
+  -0.1613,
+  0.01691,
+  0.003969,
+  0.03144,
+  -1.368,
+  -0.4245,
+  0.2107,
+  0.6845
+ ],
+ "bias": 3.33969,
+ "waitWeight": 2,
+ "say": {
+  "some black": 0.5651,
+  "some brown": 0.6521,
+  "some white": 0.4946
+ }
+}

@@ -342,6 +342,10 @@ def main() -> None:
     }
 
     EXPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    # Scores on unseen rescuers come from the Kaggle notebook, so carry them over.
+    if EXPORT_PATH.exists():
+        old = json.loads(EXPORT_PATH.read_text())["longStayRisk"]
+        bundle["longStayRisk"]["unseenRescuers"] = old["unseenRescuers"]
     EXPORT_PATH.write_text(json.dumps(bundle, indent=2) + "\n")
     print(f"\nExported trained weights -> {EXPORT_PATH}")
 

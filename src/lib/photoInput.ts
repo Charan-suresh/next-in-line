@@ -61,9 +61,8 @@ export function squarePixels({ data, width, height }: Pixels): Uint8ClampedArray
   return out;
 }
 
-/** 1 x 3 x 224 x 224 encoder input. */
-export function encoderInput(photo: Pixels): Float32Array {
-  const rgb = squarePixels(photo);
+/** 1 x 3 x 224 x 224 encoder input, from squarePixels. */
+export function encoderInput(rgb: Uint8ClampedArray): Float32Array {
   const n = SIZE * SIZE;
   const out = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {

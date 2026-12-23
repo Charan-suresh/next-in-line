@@ -192,10 +192,8 @@ input[type='checkbox'] { width: 24px; height: 24px; margin: 0; accent-color: var
 .facts { display: grid; gap: 10px; width: 100%; }
 .facts > div { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-top: 10px; border-top: 1.500px solid var(--pandan-deep); }
 .facts dt { font-size: 15px; line-height: 1.35; max-width: 32ch; }
-.facts dd { font-weight: 700; font-size: 20px; white-space: nowrap; }
-.facts .swatches { display: flex; align-items: center; gap: 7px; font-size: 15px; }
-.swatches i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--white); }
-.swatches i:nth-of-type(2) { margin-left: 8px; }
+.facts dd { font-weight: 700; font-size: 20px; white-space: nowrap; flex: none; }
+.facts .seen { font-size: 17px; flex: 0 1 auto; white-space: normal; text-align: right; }
 .others { display: grid; gap: 14px; }
 .others-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 
@@ -383,7 +381,7 @@ main > .pine:last-child { min-height: 60svh; }
 .hundred figcaption strong { font: 400 clamp(22px, 2vw, 27px)/1.15 var(--display); }
 
 /* Evidence */
-.evidence { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 4vw, 60px); }
+.evidence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 4vw, 60px); }
 .evidence article { display: grid; grid-template-rows: subgrid; grid-row: span 3; gap: 20px; }
 .evidence h3 { font: 400 26px/1.15 var(--display); }
 .evidence article > p { font-size: 16px; }
@@ -460,8 +458,7 @@ main > .pine:last-child { min-height: 60svh; }
   }
   .play-options button:nth-child(2) { animation-range: entry 40px entry 340px; }
   .play-options button:nth-child(3) { animation-range: entry 80px entry 380px; }
-  .evidence article:nth-child(2) { animation-range: entry 50px entry 350px; }
-  .evidence article:nth-child(3) { animation-range: entry 100px entry 400px; }
+  .evidence article:nth-child(even) { animation-range: entry 50px entry 350px; }
   .pack-card { animation: settle var(--ease) both; animation-timeline: view(); animation-range: entry 0% entry 420px; }
   .flow { animation: wipe linear both; animation-timeline: view(); animation-range: entry 100% cover 45%; }
   .hundred-grid i { animation: pop linear both; animation-timeline: view(); animation-range: entry 0% entry 220px; }

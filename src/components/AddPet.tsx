@@ -5,7 +5,7 @@ import { COLOURS, isoDay, LIMITS, type Listing, packLink, parseListing, STATES, 
 import { rm } from '../lib/money';
 import { buildPet, linkPhoto, smallCopy } from '../lib/petPhoto';
 import type { OwnPet } from '../lib/saved';
-import { riskAtListing } from '../lib/scoring';
+import { waitChance } from '../lib/waitModel';
 import { WidgetCard } from './Embed';
 
 interface Need {
@@ -21,6 +21,13 @@ type Draft = Omit<Listing, 'ageMonths' | 'feeRm' | 'photoCount' | 'needs'> & {
   mixed: boolean;
   needs: Need[];
 };
+
+/** The forecast works without these but is better with them. */
+const OPTIONAL = [
+  ['rescuerListings', 'Pets you’ve ever listed', [[0, 'Only this one'], [1, '2 to 9'], [2, '10 to 50'], [3, 'More than 50']]],
+  ['fur', 'Fur', [[1, 'Short'], [2, 'Medium'], [3, 'Long']]],
+  ['size', 'Grown-up size', [[1, 'Small'], [2, 'Medium'], [3, 'Large'], [4, 'Extra large']]],
+] as const;
 
 const FOOD: Need = { label: 'A week of food', amountRm: '10', goal: '4' };
 const NO_COLOURS = {
@@ -57,11 +64,11 @@ const toListing = ({ years, months, mixed, needs, ...d }: Draft): Listing => ({
 /** The one change to the listing the wait model expects to help most. */
 function forecast(d: Draft) {
   const pet = toPet(toListing(d), '', NO_COLOURS);
-  const inHundred = (o?: Parameters<typeof riskAtListing>[1]) => Math.round(riskAtListing(pet, o) * 100);
+  const inHundred = (o?: Parameters<typeof waitChance>[1]) => Math.round(waitChance(pet, o) * 100);
   const now = inHundred();
   const best = [
     { what: 'With three more photos', then: inHundred({ photoCount: pet.photoCount! + 3 }) },
-    { what: 'With a longer story', then: inHundred({ storyWordBoost: true }) },
+    { what: 'With a longer story', then: inHundred({ longStory: true }) },
   ].sort((a, b) => a.then - b.then)[0];
   return { now, best: best.then < now ? best : null };
 }
@@ -153,7 +160,9 @@ export function AddPet({ own, kept, picked, onSave, onRemove }: AddPetProps) {
     try {
       const photo = photos[lead];
       const [pet, small] = await Promise.all([buildPet(listing, photo), linkPhoto(photo)]);
-      onSave({ listing, photo, code: packLink(listing, small), pet });
+      // The rescuer's own history is for their forecast, not for everyone with the link.
+      const { rescuerListings: _, ...shared } = listing;
+      onSave({ listing, photo, code: packLink(shared, small), pet });
       showLink(listing.id);
     } catch {
       setError('We couldn’t make the page from that photo. Try another one.');
@@ -316,6 +325,15 @@ export function AddPet({ own, kept, picked, onSave, onRemove }: AddPetProps) {
                 <span>Photos on the adoption listing</span>
                 <input id="add-count" type="number" inputMode="numeric" required min={1} max={LIMITS.photos} value={draft.photoCount} onChange={(e) => set('photoCount', e.target.value)} />
               </label>
+              {OPTIONAL.map(([key, label, options]) => (
+                <label key={key} className="field-box" htmlFor={`add-${key}`}>
+                  <span>{label}, optional</span>
+                  <select id={`add-${key}`} value={draft[key] ?? ''} onChange={(e) => set(key, e.target.value === '' ? undefined : Number(e.target.value))}>
+                    <option value="">Skip</option>
+                    {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+                  </select>
+                </label>
+              ))}
             </div>
             <label className="field-box" htmlFor="add-story">
               <span>Story</span>
@@ -425,10 +443,15 @@ export function AddPet({ own, kept, picked, onSave, onRemove }: AddPetProps) {
                   still be waiting after 100 days, our model expects.
                 </p>
                 {outlook.best && (
-                  <p>{outlook.best.what}, it expects {outlook.best.then}.</p>
+                  <p>
+                    {outlook.best.what}, it expects {outlook.best.then}. Your own result may not change that much.
+                  </p>
                 )}
                 <p className="fine">
-                  A pattern in past PetFinder.my listings, not a promise. This stays with you and isn’t shown on the page.
+                  A pattern in past PetFinder.my listings, not a promise.{' '}
+                  {draft.rescuerListings === undefined &&
+                    'People listing their first pet often wait longer than this, so tell us how many you’ve listed for a better estimate. '}
+                  The forecast stays with you and isn’t shown on the page.
                 </p>
               </>
             ) : (

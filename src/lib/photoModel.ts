@@ -34,7 +34,7 @@ function getWorker() {
     }
     const job = jobs.get(data.id);
     jobs.delete(data.id);
-    if (data.type === 'reading') job?.resolve({ score: data.score, fault: data.fault });
+    if (data.type === 'reading') job?.resolve({ score: data.score, fault: data.fault, look: data.look });
     else job?.reject(new Error('The photo model could not run.'));
   };
   return worker;
@@ -57,8 +57,20 @@ export const FAULT_TEXT: Record<string, { name: string; advice: string }> = {
   sideways: { name: 'Looks sideways', advice: 'Rotate it upright before you post it.' },
 };
 
-/** Reads one photo. It never leaves the browser. */
-export async function readPhoto(url: string): Promise<PhotoReading> {
+let last: { url: string; reading: Promise<PhotoReading> } | undefined;
+
+/** Reads one photo. It never leaves the browser. Asking again about the same photo is free. */
+export function readPhoto(url: string): Promise<PhotoReading> {
+  if (last?.url === url) return last.reading;
+  const reading = send(url);
+  last = { url, reading };
+  reading.catch(() => {
+    if (last?.reading === reading) last = undefined; // so "Try again" does
+  });
+  return reading;
+}
+
+async function send(url: string): Promise<PhotoReading> {
   const img = await loadImage(url);
   // Phone photos can be 50 megapixels; the model only sees 224 x 224.
   const shrink = Math.min(1, 1024 / Math.min(img.naturalWidth, img.naturalHeight));

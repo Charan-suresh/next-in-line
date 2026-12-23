@@ -1,0 +1,14 @@
+{
+  "id": "charans007/pawtwin-photo-features",
+  "title": "PawTwin photo features",
+  "code_file": "photo_features.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "false",
+  "enable_internet": "true",
+  "dataset_sources": [],
+  "competition_sources": ["petfinder-ai-fur-good"],
+  "kernel_sources": []
+}

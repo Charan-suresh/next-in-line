@@ -1,0 +1,24 @@
+{
+ "pets": 11330,
+ "lineup": 50,
+ "now": {
+  "alike": 0.2875,
+  "species": 0.9963,
+  "colour": 0.531,
+  "fur": 0.5327
+ },
+ "before": {
+  "alike": 0.0808,
+  "species": 0.5162,
+  "colour": 0.3175,
+  "fur": 0.474
+ },
+ "random": {
+  "alike": 0.0809,
+  "species": 0.5135,
+  "colour": 0.3023,
+  "fur": 0.4652
+ },
+ "possible": 0.814,
+ "dogOrCat": 0.9952
+}

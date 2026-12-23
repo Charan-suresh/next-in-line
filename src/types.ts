@@ -1,3 +1,5 @@
+import type { PetLook } from './lib/twinModel';
+
 export type Species = 'dog' | 'cat';
 
 export interface PawpularityFlags {
@@ -56,11 +58,19 @@ export interface ShelterPet {
   historicalAdoptionSpeed: 0 | 1 | 2 | 3 | 4;
   pawpularityFlags: PawpularityFlags;
   features: ColorFeatureVector;
+  /** Set once the photo model has read the pet's photo. */
+  look?: PetLook;
   avatarAccent: string;
   avatarCoat: string;
   photoUrl?: string;
   /** Photos on the listing, when known. */
   photoCount?: number;
+  /** 1 short, 2 medium, 3 long. */
+  fur?: number;
+  /** Grown-up size, 1 small to 4 extra large. */
+  size?: number;
+  /** Pets this rescuer has listed: 0 only this one, 1 up to 9, 2 up to 50, 3 more. */
+  rescuerListings?: number;
   milestones: FundingMilestone[];
 }
 
@@ -81,21 +91,10 @@ export interface PhotoAnalysis {
   modelVersion: string;
 }
 
-export interface LongStayRisk {
-  probabilityOver100Days: number; // 0 .. 1
-  predictedSpeedBucket: 0 | 1 | 2 | 3 | 4;
-  riskTier: 'critical' | 'elevated' | 'moderate' | 'low';
-  estimatedMonthlyCostRm: number;
-  estimatedMonthlyCostUsd: number;
-  reasons: string[];
-}
-
 export interface TwinMatch {
   pet: ShelterPet;
-  visualSimilarity: number; // 0 .. 1
-  urgencyBoost: number; // 0 .. 0.25
-  combinedScore: number; // 0 .. 1
-  longStayRisk: LongStayRisk;
+  /** Only for ordering; higher is closer. */
+  score: number;
 }
 
 export interface InteractionSample {

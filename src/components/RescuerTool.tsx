@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ShelterPet } from '../types';
-import { photosOn, riskAtListing } from '../lib/scoring';
+import { photosOn, waitChance } from '../lib/waitModel';
 
 export function RescuerTool({ pets }: { pets: ShelterPet[] }) {
   const [petId, setPetId] = useState('');
@@ -9,9 +9,9 @@ export function RescuerTool({ pets }: { pets: ShelterPet[] }) {
   // The rescuer's newest pet comes first, so it is the one shown until they pick.
   const pet = pets.find((p) => p.id === petId) ?? pets[0];
 
-  const before = Math.round(riskAtListing(pet) * 100);
+  const before = Math.round(waitChance(pet) * 100);
   const after = Math.round(
-    riskAtListing(pet, { photoCount: photos, storyWordBoost: longStory }) * 100,
+    waitChance(pet, { photoCount: photos, longStory }) * 100,
   );
   const fewer = before - after;
 
@@ -19,7 +19,7 @@ export function RescuerTool({ pets }: { pets: ShelterPet[] }) {
     <section className="band paper" id="listing" aria-labelledby="listing-title">
       <div className="tool">
         <div className="tool-controls">
-          <h2 id="listing-title">See what a better listing could do</h2>
+          <h2 id="listing-title">How do listings like yours do?</h2>
           <p>
             {pet.name}’s listing has {photosOn(pet)} {photosOn(pet) === 1 ? 'photo' : 'photos'}. Change it and see what our model expects for 100 pets like this one, based on
             PetFinder.my’s past listings.
@@ -70,7 +70,7 @@ export function RescuerTool({ pets }: { pets: ShelterPet[] }) {
           <p className="hundred-key">
             <span><i className="dot dot-marigold" /> still waiting</span>
             <span><i className="dot dot-home" /> home sooner</span>
-            {fewer > 0 && <span><i className="dot dot-gain" /> extra with your changes</span>}
+            {fewer > 0 && <span><i className="dot dot-gain" /> fewer waiting with these changes</span>}
           </p>
           <figcaption>
             <strong aria-live="polite">{after} in 100 still waiting after 100 days</strong>
@@ -82,8 +82,9 @@ export function RescuerTool({ pets }: { pets: ShelterPet[] }) {
                   : `The same as ${pet.name}’s listing today.`}
             </span>
             <span className="fine">
-              This is a pattern in past listings, not a promise. Pets with more photos may also have
-              had more attentive rescuers.
+              Listings with more photos and longer stories did better overall. But between pets from
+              the same rescuer, the difference was too small to be sure of. So this may be about who
+              writes them, not the photos themselves.
             </span>
           </figcaption>
         </figure>

@@ -3,9 +3,7 @@ import { SHELTER_PETS } from '../data/shelterPets';
 import {
   analyzePhoto,
   extractImageFeatures,
-  predictLongStayRisk,
-  rankRescueTwins,
-  simulateLongStayRisk,
+  rankTwins,
 } from './scoring';
 
 describe('extractImageFeatures', () => {
@@ -58,25 +56,7 @@ describe('analyzePhoto', () => {
   });
 });
 
-describe('predictLongStayRisk', () => {
-  it('assigns higher risk to senior special-needs pets than young healthy pets', () => {
-    const senior = SHELTER_PETS.find((p) => p.id === 'my-dog-003')!;
-    const young = SHELTER_PETS.find((p) => p.id === 'my-cat-004')!;
-
-    const seniorRisk = predictLongStayRisk(senior);
-    const youngRisk = predictLongStayRisk(young);
-
-    expect(seniorRisk.probabilityOver100Days).toBeGreaterThan(
-      youngRisk.probabilityOver100Days,
-    );
-    expect(seniorRisk.riskTier).toBe('critical');
-    expect(seniorRisk.estimatedMonthlyCostRm).toBeGreaterThan(
-      youngRisk.estimatedMonthlyCostRm,
-    );
-  });
-});
-
-describe('rankRescueTwins', () => {
+describe('rankTwins', () => {
   it('respects species filtering and returns sorted matches', () => {
     const gingerFeatures = {
       warmth: 0.55,
@@ -89,21 +69,21 @@ describe('rankRescueTwins', () => {
       sharpness: 0.72,
     };
 
-    const matches = rankRescueTwins(gingerFeatures, 'cat', SHELTER_PETS);
+    const matches = rankTwins({ features: gingerFeatures }, 'cat', SHELTER_PETS);
     expect(matches.length).toBeGreaterThan(0);
     expect(matches.every((m) => m.pet.species === 'cat')).toBe(true);
     expect(matches[0].pet.name).toBe('Milo');
-    expect(matches[0].combinedScore).toBeGreaterThanOrEqual(
-      matches[matches.length - 1].combinedScore,
+    expect(matches[0].score).toBeGreaterThanOrEqual(
+      matches[matches.length - 1].score,
     );
   });
 });
 
-describe('twin colour matching', () => {
+describe('colour matching, before the photo model has run', () => {
   const byName = (name: string) => SHELTER_PETS.find((p) => p.name === name)!;
   const twinOf = (name: string) =>
-    rankRescueTwins(
-      byName(name).features,
+    rankTwins(
+      { features: byName(name).features },
       'all',
       SHELTER_PETS.filter((p) => p.name !== name),
     )[0].pet.name;
@@ -114,28 +94,9 @@ describe('twin colour matching', () => {
     expect(['Nori', 'Mochi']).toContain(twinOf('Shadow'));
   });
 
-  it('never lets urgency outrank a clear colour mismatch', () => {
-    const ranked = rankRescueTwins(byName('Milo').features, 'all', SHELTER_PETS);
+  it('puts a clear colour mismatch last', () => {
+    const ranked = rankTwins({ features: byName('Milo').features }, 'all', SHELTER_PETS);
     const rank = (n: string) => ranked.findIndex((m) => m.pet.name === n);
     expect(rank('Kopi')).toBeLessThan(rank('Shadow'));
-  });
-});
-
-describe('simulateLongStayRisk', () => {
-  it('lowers predicted long-stay risk when a rescuer adds photos and fixes blur', () => {
-    const shadow = SHELTER_PETS.find((p) => p.id === 'my-dog-003')!;
-    const baseline = simulateLongStayRisk(shadow, {
-      photoCount: 1,
-      fixBlur: false,
-      storyWordBoost: false,
-    });
-    const upgraded = simulateLongStayRisk(shadow, {
-      photoCount: 7,
-      fixBlur: true,
-      storyWordBoost: true,
-    });
-    expect(upgraded.probabilityOver100Days).toBeLessThan(
-      baseline.probabilityOver100Days,
-    );
   });
 });

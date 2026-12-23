@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AnalyzedPetPhoto } from '../lib/imageBrowser';
+import type { PetLook } from '../lib/twinModel';
 import { FAULT_TEXT, onModelProgress, PHOTO_MODEL, readPhoto, scoreThird } from '../lib/photoModel';
 
 const RUNTIME_MB = 4; // the wasm runtime, compressed
@@ -23,7 +24,12 @@ function wantsLessData() {
 }
 
 /** Remount per photo (key it), so a slow answer can't land on the next photo. */
-export function PhotoAppeal({ photo }: { photo: AnalyzedPetPhoto }) {
+export function PhotoAppeal({ photo, onLook, onBusy }: {
+  photo: AnalyzedPetPhoto;
+  onLook: (look: PetLook) => void;
+  /** Whether a better twin may still be on its way. */
+  onBusy: (busy: boolean) => void;
+}) {
   const [state, setState] = useState<State>({ step: 'idle' });
   // Visitors who add a photo asked for a reading. Samples and data-saver wait for a tap.
   const [asked, setAsked] = useState(() => !photo.samplePetId && !wantsLessData());
@@ -31,17 +37,21 @@ export function PhotoAppeal({ photo }: { photo: AnalyzedPetPhoto }) {
   useEffect(() => {
     if (!asked) return;
     let gone = false;
+    onBusy(true);
     setState({ step: 'loading', loaded: 0 });
     const stop = onModelProgress((loaded) => {
       if (!gone) setState({ step: 'loading', loaded });
     });
     readPhoto(photo.previewUrl)
-      .then(({ score, fault }) => {
+      .then(({ score, fault, look }) => {
         if (gone) return;
+        onLook(look);
+        onBusy(false);
         setState(fault ? { step: 'spoiled', fault } : { step: 'done', third: scoreThird(score) });
       })
       .catch(() => {
         if (gone) return;
+        onBusy(false);
         setState({ step: 'failed' });
         setAsked(false);
       })
@@ -49,8 +59,9 @@ export function PhotoAppeal({ photo }: { photo: AnalyzedPetPhoto }) {
     return () => {
       gone = true;
       stop();
+      onBusy(false);
     };
-  }, [asked, photo.previewUrl]);
+  }, [asked, photo.previewUrl, onLook, onBusy]);
 
   const third = state.step === 'done' ? state.third : -1;
   return (

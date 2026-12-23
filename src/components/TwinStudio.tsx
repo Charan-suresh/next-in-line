@@ -1,13 +1,20 @@
 import { useState } from 'react';
 import { Camera, Check, Heart, Lightbulb } from 'lucide-react';
-import type { ColorFeatureVector, Species, TwinMatch } from '../types';
+import type { Species, TwinMatch } from '../types';
 import { type AnalyzedPetPhoto, SAMPLE_PHOTOS } from '../lib/imageBrowser';
-import { riskAtListing } from '../lib/scoring';
+import { waitChance } from '../lib/waitModel';
+import { type PetLook, sees } from '../lib/twinModel';
 import { PhotoAppeal } from './PhotoAppeal';
 import { TwinMorph } from './TwinMorph';
 
 interface TwinStudioProps {
   photo: AnalyzedPetPhoto;
+  /** What the photo model saw; empty until it has run. */
+  look?: PetLook | null;
+  /** The photo model is still working, so the twin may change. */
+  checking: boolean;
+  onLook: (look: PetLook) => void;
+  onChecking: (busy: boolean) => void;
   species: Species | 'all';
   matches: TwinMatch[];
   active: TwinMatch;
@@ -21,8 +28,10 @@ interface TwinStudioProps {
   onSponsor: (petId: string) => void;
 }
 
-const meanColour = (f: ColorFeatureVector) =>
-  `rgb(${[f.redMean, f.greenMean, f.blueMean].map((v) => Math.round(v * 255)).join(' ')})`;
+function describe(look: PetLook) {
+  const { species, colours } = sees(look);
+  return `A ${species}${colours.length ? `, ${new Intl.ListFormat('en').format(colours)} in the coat` : ''}`;
+}
 
 export function ageText(months: number) {
   if (months < 24) return `${months} ${months === 1 ? 'month' : 'months'}`;
@@ -115,17 +124,14 @@ export function TwinStudio(props: TwinStudioProps) {
               <p>{pet.story}</p>
               <dl className="facts">
                 <div>
-                  <dt>Average photo colour</dt>
-                  <dd className="swatches">
-                    <i style={{ background: meanColour(photo.analysis.features) }} />
-                    {photo.label}
-                    <i style={{ background: meanColour(pet.features) }} />
-                    {pet.name}
+                  <dt>{photo.samplePetId ? `What the model sees in ${photo.label}’s photo` : 'What the model sees in your photo'}</dt>
+                  <dd className="seen">
+                    {props.look ? describe(props.look) : props.checking ? 'Still looking…' : 'Not read yet'}
                   </dd>
                 </div>
                 <div>
                   <dt>Chance of a wait over 100 days, estimated from the first listing</dt>
-                  <dd>{Math.round(riskAtListing(pet) * 100)}%</dd>
+                  <dd>{Math.round(waitChance(pet) * 100)}%</dd>
                 </div>
               </dl>
               <button
@@ -168,12 +174,16 @@ export function TwinStudio(props: TwinStudioProps) {
               ))}
             </div>
             <p className="fine">
-              Ranked by photo colour and light, then nudged toward pets likely to wait longest.
+              {props.look
+                ? 'Ranked by what the photo model sees, then nudged toward pets likely to wait longest.'
+                : props.checking
+                  ? 'Matched by photo colour for now. A closer twin may appear once your photo has been read.'
+                  : 'Matched by photo colour only. Read the photo below to find a closer twin.'}
             </p>
           </div>
         </div>
 
-        <PhotoAppeal key={photo.previewUrl} photo={photo} />
+        <PhotoAppeal key={photo.previewUrl} photo={photo} onLook={props.onLook} onBusy={props.onChecking} />
 
         <div className="checks">
           <h3>

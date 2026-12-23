@@ -1,0 +1,446 @@
+{
+ "pets": 11330,
+ "photos": 26650,
+ "best": "both, weighted",
+ "gain": 0.2067,
+ "gain95": [
+  0.1963,
+  0.2168
+ ],
+ "possible": {
+  "6": 0.3421,
+  "50": 0.814,
+  "500": 0.9909
+ },
+ "methods": {
+  "random pick": {
+   "6": {
+    "alike": 0.0741,
+    "species": 0.5081,
+    "colour": 0.2966,
+    "fur": 0.4724,
+    "whenPossible": 0.2167,
+    "alike95": [
+     0.069,
+     0.0788
+    ]
+   },
+   "50": {
+    "alike": 0.0809,
+    "species": 0.5135,
+    "colour": 0.3023,
+    "fur": 0.4652,
+    "whenPossible": 0.0994,
+    "alike95": [
+     0.0761,
+     0.0867
+    ]
+   },
+   "500": {
+    "alike": 0.0733,
+    "species": 0.5174,
+    "colour": 0.2967,
+    "fur": 0.4632,
+    "whenPossible": 0.074,
+    "alike95": [
+     0.0683,
+     0.0786
+    ]
+   },
+   "samePet": {
+    "found": 0.0188,
+    "ci": [
+     0.0161,
+     0.0217
+    ],
+    "photos": 8626
+   }
+  },
+  "average colour (site today)": {
+   "6": {
+    "alike": 0.0773,
+    "species": 0.5088,
+    "colour": 0.3086,
+    "fur": 0.4662,
+    "whenPossible": 0.226,
+    "alike95": [
+     0.071,
+     0.0835
+    ]
+   },
+   "50": {
+    "alike": 0.0808,
+    "species": 0.5162,
+    "colour": 0.3175,
+    "fur": 0.474,
+    "whenPossible": 0.0992,
+    "alike95": [
+     0.0757,
+     0.0863
+    ]
+   },
+   "500": {
+    "alike": 0.0808,
+    "species": 0.5163,
+    "colour": 0.3221,
+    "fur": 0.4638,
+    "whenPossible": 0.0816,
+    "alike95": [
+     0.0753,
+     0.0864
+    ]
+   },
+   "samePet": {
+    "found": 0.2305,
+    "ci": [
+     0.2151,
+     0.2479
+    ],
+    "photos": 8626
+   }
+  },
+  "photo model, untrained": {
+   "6": {
+    "alike": 0.1551,
+    "species": 0.8727,
+    "colour": 0.3592,
+    "fur": 0.4955,
+    "whenPossible": 0.4533,
+    "alike95": [
+     0.1455,
+     0.1657
+    ]
+   },
+   "50": {
+    "alike": 0.225,
+    "species": 0.9623,
+    "colour": 0.4382,
+    "fur": 0.5154,
+    "whenPossible": 0.2764,
+    "alike95": [
+     0.2147,
+     0.234
+    ]
+   },
+   "500": {
+    "alike": 0.2584,
+    "species": 0.9805,
+    "colour": 0.4868,
+    "fur": 0.5347,
+    "whenPossible": 0.2608,
+    "alike95": [
+     0.2485,
+     0.2681
+    ]
+   },
+   "samePet": {
+    "found": 0.7761,
+    "ci": [
+     0.7591,
+     0.7929
+    ],
+    "photos": 8626
+   }
+  },
+  "same-pet training": {
+   "6": {
+    "alike": 0.1769,
+    "species": 0.9023,
+    "colour": 0.3979,
+    "fur": 0.4942,
+    "whenPossible": 0.517,
+    "alike95": [
+     0.1666,
+     0.1872
+    ]
+   },
+   "50": {
+    "alike": 0.2636,
+    "species": 0.9847,
+    "colour": 0.503,
+    "fur": 0.5256,
+    "whenPossible": 0.3239,
+    "alike95": [
+     0.2535,
+     0.2732
+    ]
+   },
+   "500": {
+    "alike": 0.2966,
+    "species": 0.9949,
+    "colour": 0.5402,
+    "fur": 0.5469,
+    "whenPossible": 0.2994,
+    "alike95": [
+     0.2849,
+     0.3076
+    ]
+   },
+   "samePet": {
+    "found": 0.8593,
+    "ci": [
+     0.8467,
+     0.8708
+    ],
+    "photos": 8626
+   }
+  },
+  "reads looks, no palette": {
+   "6": {
+    "alike": 0.1937,
+    "species": 0.8831,
+    "colour": 0.4481,
+    "fur": 0.4957,
+    "whenPossible": 0.5663,
+    "alike95": [
+     0.1846,
+     0.2048
+    ]
+   },
+   "50": {
+    "alike": 0.2869,
+    "species": 0.992,
+    "colour": 0.5374,
+    "fur": 0.5311,
+    "whenPossible": 0.3525,
+    "alike95": [
+     0.2748,
+     0.2989
+    ]
+   },
+   "500": {
+    "alike": 0.3208,
+    "species": 0.9958,
+    "colour": 0.5583,
+    "fur": 0.5605,
+    "whenPossible": 0.3238,
+    "alike95": [
+     0.3087,
+     0.3336
+    ]
+   }
+  },
+  "reads looks": {
+   "6": {
+    "alike": 0.195,
+    "species": 0.8832,
+    "colour": 0.4474,
+    "fur": 0.4992,
+    "whenPossible": 0.5699,
+    "alike95": [
+     0.1858,
+     0.2057
+    ]
+   },
+   "50": {
+    "alike": 0.2852,
+    "species": 0.9923,
+    "colour": 0.5351,
+    "fur": 0.5274,
+    "whenPossible": 0.3503,
+    "alike95": [
+     0.2743,
+     0.2961
+    ]
+   },
+   "500": {
+    "alike": 0.3163,
+    "species": 0.9958,
+    "colour": 0.5577,
+    "fur": 0.5575,
+    "whenPossible": 0.3192,
+    "alike95": [
+     0.3024,
+     0.3296
+    ]
+   },
+   "samePet": {
+    "found": 0.657,
+    "ci": [
+     0.6414,
+     0.6726
+    ],
+    "photos": 8626
+   }
+  },
+  "both, weighted": {
+   "6": {
+    "alike": 0.2079,
+    "species": 0.9718,
+    "colour": 0.4303,
+    "fur": 0.4993,
+    "whenPossible": 0.6076,
+    "alike95": [
+     0.1981,
+     0.2191
+    ]
+   },
+   "50": {
+    "alike": 0.2875,
+    "species": 0.9963,
+    "colour": 0.531,
+    "fur": 0.5327,
+    "whenPossible": 0.3531,
+    "alike95": [
+     0.2764,
+     0.2975
+    ]
+   },
+   "500": {
+    "alike": 0.3141,
+    "species": 0.9963,
+    "colour": 0.5505,
+    "fur": 0.5598,
+    "whenPossible": 0.317,
+    "alike95": [
+     0.3002,
+     0.3273
+    ]
+   },
+   "samePet": {
+    "found": 0.613,
+    "ci": [
+     0.5972,
+     0.6308
+    ],
+    "photos": 8626
+   }
+  }
+ },
+ "nudge": [
+  {
+   "w": 0.0,
+   "alike": 0.2875,
+   "risk": 0.2732
+  },
+  {
+   "w": 0.25,
+   "alike": 0.2895,
+   "risk": 0.2974
+  },
+  {
+   "w": 0.5,
+   "alike": 0.2914,
+   "risk": 0.3209
+  },
+  {
+   "w": 1.0,
+   "alike": 0.2929,
+   "risk": 0.3713
+  },
+  {
+   "w": 1.5,
+   "alike": 0.292,
+   "risk": 0.417
+  },
+  {
+   "w": 2.0,
+   "alike": 0.2929,
+   "risk": 0.4538
+  },
+  {
+   "w": 3.0,
+   "alike": 0.2906,
+   "risk": 0.5087
+  },
+  {
+   "w": 4.0,
+   "alike": 0.2872,
+   "risk": 0.5426
+  },
+  {
+   "w": 6.0,
+   "alike": 0.2811,
+   "risk": 0.5796
+  }
+ ],
+ "waitWeight": 2.0,
+ "say": {
+  "dog": {
+   "auc": 0.9993,
+   "cut": 0.0984,
+   "covers": 0.9992
+  },
+  "mostly black": {
+   "auc": 0.9165,
+   "cut": 0.5651,
+   "covers": 0.7587
+  },
+  "mostly brown": {
+   "auc": 0.8218,
+   "cut": null,
+   "covers": 0
+  },
+  "mostly golden": {
+   "auc": 0.8679,
+   "cut": null,
+   "covers": 0
+  },
+  "mostly yellow": {
+   "auc": 0.8588,
+   "cut": null,
+   "covers": 0
+  },
+  "mostly cream": {
+   "auc": 0.8727,
+   "cut": null,
+   "covers": 0
+  },
+  "mostly gray": {
+   "auc": 0.8909,
+   "cut": null,
+   "covers": 0
+  },
+  "mostly white": {
+   "auc": 0.9286,
+   "cut": null,
+   "covers": 0
+  },
+  "some black": {
+   "auc": 0.9165,
+   "cut": 0.5651,
+   "covers": 0.7587
+  },
+  "some brown": {
+   "auc": 0.846,
+   "cut": 0.6521,
+   "covers": 0.5231
+  },
+  "some golden": {
+   "auc": 0.7894,
+   "cut": null,
+   "covers": 0
+  },
+  "some yellow": {
+   "auc": 0.7942,
+   "cut": null,
+   "covers": 0
+  },
+  "some cream": {
+   "auc": 0.7828,
+   "cut": null,
+   "covers": 0
+  },
+  "some gray": {
+   "auc": 0.9117,
+   "cut": null,
+   "covers": 0
+  },
+  "some white": {
+   "auc": 0.902,
+   "cut": 0.4946,
+   "covers": 0.7913
+  },
+  "short fur": {
+   "auc": 0.7462,
+   "cut": 0.9505,
+   "covers": 0.0372
+  },
+  "long fur": {
+   "auc": 0.8888,
+   "cut": null,
+   "covers": 0
+  }
+ },
+ "dogOrCat": 0.9952
+}

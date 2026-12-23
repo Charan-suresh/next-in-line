@@ -1,10 +1,11 @@
 import type { ShelterPet } from '../types';
+import looks from './petLooks.json';
 
 /**
  * Synthetic demo shelter catalog modeled after the PetFinder.my Adoption Prediction
  * and Pawpularity schemas (no live PetFinder.my data scraped or copied).
  */
-export const SHELTER_PETS: ShelterPet[] = [
+const PETS: ShelterPet[] = [
   {
     id: 'my-dog-001',
     name: 'Kopi',
@@ -324,3 +325,6 @@ export const SHELTER_PETS: ShelterPet[] = [
     ],
   },
 ];
+
+/** With what the photo model saw in each portrait, so no visitor has to wait for that. */
+export const SHELTER_PETS: ShelterPet[] = PETS.map((p) => ({ ...p, look: looks[p.id as keyof typeof looks] }));

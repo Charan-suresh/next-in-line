@@ -4,7 +4,6 @@ import { type AnalyzedPetPhoto, analyzeUploadedFile } from '../lib/imageBrowser'
 import { unpackLink } from '../lib/listing';
 import { buildPet } from '../lib/petPhoto';
 import { useGifts } from '../lib/saved';
-import { rankRescueTwins } from '../lib/scoring';
 import type { ShelterPet } from '../types';
 import { CarePack } from './CarePack';
 import { WidgetCard } from './Embed';
@@ -45,10 +44,7 @@ export function PetPage({ code }: { code: string }) {
   const [photo, setPhoto] = useState<AnalyzedPetPhoto | null>(null);
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
-  const match = useMemo(
-    () => (pet ? rankRescueTwins(photo?.analysis.features ?? pet.features, 'all', [pet])[0] : null),
-    [pet, photo],
-  );
+  const match = useMemo(() => (pet ? { pet, score: 0 } : null), [pet]);
 
   useEffect(() => {
     if (pet) document.title = `Help ${pet.name} | PawTwin`;

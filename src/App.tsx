@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PawPrint } from 'lucide-react';
 import { SHELTER_PETS } from './data/shelterPets';
-import { rankRescueTwins } from './lib/scoring';
+import { rankTwins } from './lib/scoring';
+import { readPhoto } from './lib/photoModel';
+import type { PetLook } from './lib/twinModel';
 import { type AnalyzedPetPhoto, analyzeUploadedFile, SAMPLE_PHOTOS } from './lib/imageBrowser';
 import { DayCount } from './components/DayCount';
 import { Hero } from './components/Hero';
@@ -62,9 +64,16 @@ export default function App() {
   const { funded, raised, meals, give, addMeals } = useGifts();
   const { own, kept, save, remove } = useOwnPets();
   const [picked, setPicked] = useState<string[]>([]);
-  const pets = useMemo(() => [...own.map((o) => o.pet), ...SHELTER_PETS], [own]);
   const here = useSectionInView();
   const [photo, setPhoto] = useState<AnalyzedPetPhoto>(SAMPLE_PHOTOS[0]);
+  /** What the photo model saw in an added photo; samples were read in advance. */
+  const [read, setRead] = useState<PetLook | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [ownLooks, setOwnLooks] = useState<Record<string, PetLook>>({});
+  const pets = useMemo(
+    () => [...own.map((o) => ({ ...o.pet, look: ownLooks[o.photo] })), ...SHELTER_PETS],
+    [own, ownLooks],
+  );
   const [species, setSpecies] = useState<Species | 'all'>('all');
   const [twinId, setTwinId] = useState('');
   const [helpId, setHelpId] = useState(linkedPet);
@@ -85,22 +94,40 @@ export default function App() {
   }, []);
 
   const features = photo.analysis.features;
+  const look = photo.samplePetId ? SHELTER_PETS.find((p) => p.id === photo.samplePetId)?.look : read;
+  // The model has been downloaded by now, so reading the rescuer's own pets is quick.
+  useEffect(() => {
+    const next = own.find((o) => !ownLooks[o.photo]);
+    if (!read || !next) return;
+    let gone = false;
+    readPhoto(next.photo).then(
+      (r) => {
+        if (!gone) setOwnLooks((l) => ({ ...l, [next.photo]: r.look }));
+      },
+      () => undefined,
+    );
+    return () => {
+      gone = true;
+    };
+  }, [read, own, ownLooks]);
+
   // A sample is itself one of the rescues, so never match it to itself.
   const matches = useMemo(
     () =>
-      rankRescueTwins(
-        features,
+      rankTwins(
+        { features, look },
         species,
         pets.filter((p) => p.id !== photo.samplePetId),
       ),
-    [features, species, photo.samplePetId, pets],
+    [features, look, species, photo.samplePetId, pets],
   );
-  const everyone = useMemo(() => rankRescueTwins(features, 'all', pets), [features, pets]);
   const twin = matches.find((m) => m.pet.id === twinId) ?? matches[0];
-  const helping = everyone.find((m) => m.pet.id === helpId) ?? twin;
+  const chosen = pets.find((p) => p.id === helpId);
+  const helping = useMemo(() => (chosen ? { pet: chosen, score: 0 } : twin), [chosen, twin]);
 
   function usePhoto(next: AnalyzedPetPhoto) {
     setPhoto(next);
+    setRead(null);
     setTwinId('');
     setHelpId('');
     setError(null);
@@ -162,6 +189,10 @@ export default function App() {
         <Hero onAddPhoto={addPhoto} />
         <TwinStudio
           photo={photo}
+          look={look}
+          checking={checking}
+          onLook={setRead}
+          onChecking={setChecking}
           species={species}
           matches={matches}
           active={twin}
@@ -186,7 +217,10 @@ export default function App() {
           match={helping}
           photo={photo}
           funded={funded}
-          onPaid={give}
+          onPaid={(...gift) => {
+            setHelpId(gift[0]); // a better twin arriving now must not replace the receipt
+            give(...gift);
+          }}
         />
         <WhoAmI meals={meals} onMeals={addMeals} />
         <PhotoPicker

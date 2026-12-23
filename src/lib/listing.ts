@@ -22,6 +22,10 @@ export interface Listing {
   since: string;
   photoCount: number;
   needs: { label: string; amountRm: number; goal: number }[];
+  /** Optional answers, coded as in ShelterPet. */
+  fur?: number;
+  size?: number;
+  rescuerListings?: number;
 }
 
 export const COLOURS = ['Black', 'Brown', 'Golden', 'Yellow', 'Cream', 'Gray', 'White'];
@@ -77,6 +81,12 @@ export function parseListing(raw: unknown): Listing | null {
     return label && amountRm && goal ? [{ label, amountRm, goal }] : [];
   });
 
+  const optional: Pick<Listing, 'fur' | 'size' | 'rescuerListings'> = {};
+  for (const [key, min, max] of [['fur', 1, 3], ['size', 1, 4], ['rescuerListings', 0, 3]] as const) {
+    const v = whole(r[key], min, max);
+    if (v !== null) optional[key] = v;
+  }
+
   if (
     !id || !name || !rescuer || !story || !species || !gender || !colour || !state || !health ||
     ageMonths === null || feeRm === null || photoCount === null || !since || !needs.length
@@ -86,7 +96,7 @@ export function parseListing(raw: unknown): Listing | null {
   return {
     id, name, species, breed: text(r.breed, LIMITS.breed), ageMonths, gender, colour, state, rescuer,
     story, vaccinated: r.vaccinated === true, dewormed: r.dewormed === true,
-    sterilized: r.sterilized === true, health, feeRm, since, photoCount, needs,
+    sterilized: r.sterilized === true, health, feeRm, since, photoCount, needs, ...optional,
   };
 }
 
@@ -120,6 +130,9 @@ export function toPet(l: Listing, photoUrl: string, features: ColorFeatureVector
     avatarCoat: '#0c7a5c',
     photoUrl,
     photoCount: l.photoCount,
+    fur: l.fur,
+    size: l.size,
+    rescuerListings: l.rescuerListings,
     milestones: l.needs.map((n, i) => ({
       id: `need${i + 1}`,
       label: n.label,

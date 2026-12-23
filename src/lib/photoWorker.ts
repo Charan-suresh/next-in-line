@@ -3,13 +3,17 @@ import * as ort from 'onnxruntime-web/wasm';
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import head from '../data/photoHead.json';
 import faults from '../data/photoFaults.json';
-import { encoderInput, findFault, linear, photoFeatures, type Pixels } from './photoInput';
+import twin from '../data/twinModel.json';
+import { encoderInput, findFault, linear, photoFeatures, type Pixels, squarePixels } from './photoInput';
+import { middlePalette, type PetLook, readLook } from './twinModel';
 
 export interface PhotoReading {
   /** Predicted appeal, roughly 1 to 100. */
   score: number;
   /** Set when the photo looks spoiled: blurry, dark and so on. */
   fault: string | null;
+  /** For finding a twin. */
+  look: PetLook;
 }
 
 export type WorkerReply =
@@ -53,11 +57,16 @@ let session: Promise<ort.InferenceSession> | undefined;
 async function read(photo: Pixels): Promise<PhotoReading> {
   session ??= download().then((model) => ort.InferenceSession.create(model));
   const encoder = await session;
-  const input = new ort.Tensor('float32', encoderInput(photo), [1, 3, 224, 224]);
+  const rgb = squarePixels(photo);
+  const input = new ort.Tensor('float32', encoderInput(rgb), [1, 3, 224, 224]);
   const out = await encoder.run({ [encoder.inputNames[0]]: input });
   const tokens = out[encoder.outputNames[0]];
   const x = photoFeatures(tokens.data as Float32Array, tokens.dims[2]);
-  return { score: linear(x, head.weights, head.bias), fault: findFault(x, faults) };
+  return {
+    score: linear(x, head.weights, head.bias),
+    fault: findFault(x, faults),
+    look: readLook(x, middlePalette(rgb), twin),
+  };
 }
 
 self.onmessage = async ({ data }: MessageEvent<{ id: number; photo: Pixels }>) => {
