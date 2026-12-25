@@ -1,11 +1,13 @@
 {
   "rows": 14993,
+  "aucPhoto": 0.7849,
+  "aucPhotoSkipped": 0.7606,
   "auc": 0.7628,
   "aucSkipped": 0.7291,
   "aucBefore": 0.702,
   "onePet": {
-    "said": 0.4269,
-    "saidSkipped": 0.3217,
+    "said": 0.4241,
+    "saidSkipped": 0.3216,
     "real": 0.4367
   }
 }

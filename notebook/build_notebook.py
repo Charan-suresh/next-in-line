@@ -229,6 +229,8 @@ The first version used 13 answers and didn't know how big the rescuer was. This 
 
 **Fixed before seeing any result:** the site only gets the new model if it beats the first version on unseen rescuers with the whole 95% interval above zero, both when people answer the optional questions and when they skip them. Photo and wording features must add at least 0.01 AUC to be worth a bigger download.
 
+The cover photo passed that bar, so the script also builds a second set of trees that uses it. The first design for this failed one of its checks, and the script says how the design changed.
+
 The next cell turns the listing photos into numbers, once, for this model and the twin model. It is the slow step, at over an hour.
 """)
 code("""
@@ -244,10 +246,11 @@ code("run_here('wait_model.py')")
 md("""
 **What changed**
 
-- **It ranks pets better.** AUC on unseen rescuers rises from 0.702 to 0.763. With the optional questions skipped it is 0.729.
-- **It is no longer too hopeful for people with one pet,** if they say so. It predicts 42.7% still waiting, and the real share was 43.7%. If they skip the question it says 32.2%, so the site asks them to answer.
-- **It fits in 64 KB** and gives the same answers in the browser as here.
-- **The cover photo would help further.** Adding it to the larger test model lifts AUC from 0.761 to 0.782, which passes the bar we set. The site doesn't do this yet. The wording of the story adds almost nothing.
+- **It ranks pets better.** AUC on unseen rescuers rises from 0.702 to 0.763, and to 0.785 once the cover photo has been read. With the optional questions skipped it is 0.729 without the photo and 0.761 with it.
+- **It is no longer too hopeful for people with one pet,** if they say so. With the photo it predicts 42.4% still waiting, and the real share was 43.7%. If they skip the question it says 32.2%, so the site asks them to answer.
+- **It fits in two files of about 65 KB each,** plus 8 KB to read the photo, and gives the same answers in the browser as here.
+- **The cover photo helps.** It adds 0.022 AUC (95% interval 0.017 to 0.028) when every question is answered. The photo model is a large download, so the site uses these trees only after a photo has been read. Until then a pet gets the same estimate as without them. The wording of the story adds almost nothing.
+- **This doesn't show that a better photo shortens the wait.** The photo also shows things like age and build, which the model may be picking up.
 - **The rescuer count has a catch.** Here it is counted from the data, including pets listed later. On the site, people answer for themselves.
 - **More photos may not be the cause of shorter waits.** Across all rescuers, each extra photo goes with a 1.9 point lower chance of a long wait. Between pets of the same rescuer it is 0.3 points, too small to tell from zero. The site says so.
 """)
@@ -448,7 +451,7 @@ Path('wait_first_version.json').write_text(json.dumps({
     'intercept': float(fitted[-1].intercept_[0]), 'coefficients': weights[list(X)].to_dict(),
     'validation': wait_table.reset_index().to_dict('records'),
 }, indent=1))
-for f in ('wait_first_version.json', 'waitTrees.json', 'twinModel.json', 'photo_model.json', 'photo_faults.json'):
+for f in ('wait_first_version.json', 'waitTrees.json', 'waitPhotoTrees.json', 'photoWait.json', 'twinModel.json', 'photo_model.json', 'photo_faults.json'):
     print(f'{f}: {Path(f).stat().st_size / 1024:.0f} KB')
 """)
 md("""
@@ -457,7 +460,7 @@ md("""
 - **History, not proof.** The wait model learned from past listings. More photos go with shorter waits, but this data can't show that they cause them.
 - **One country, one website.** All of the data comes from PetFinder.my in Malaysia.
 - **Damage was artificial.** The spoiled photos in Model 4 were made by code, not by shaky hands.
-- **No fundraising data.** Nothing here predicts whether people will give, or how much. The site's income estimate is an assumption that visitors can adjust.
+- **No fundraising data.** Nothing here predicts whether people will give, or how much. The site's income estimate is a range of guesses that visitors can adjust.
 """)
 
 nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},

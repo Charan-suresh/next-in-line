@@ -15,6 +15,10 @@ const jobs = new Map<number, Job>();
 const listeners = new Set<(loaded: number) => void>();
 let worker: Worker | undefined;
 let nextId = 0;
+let ready = false;
+
+/** True once a photo has been read, so the next one needs no download. */
+export const photoModelReady = () => ready;
 
 function failAll() {
   for (const job of jobs.values()) job.reject(new Error('The photo model stopped.'));
@@ -34,8 +38,10 @@ function getWorker() {
     }
     const job = jobs.get(data.id);
     jobs.delete(data.id);
-    if (data.type === 'reading') job?.resolve({ score: data.score, fault: data.fault, look: data.look });
-    else job?.reject(new Error('The photo model could not run.'));
+    if (data.type === 'reading') {
+      ready = true;
+      job?.resolve({ score: data.score, fault: data.fault, look: data.look });
+    } else job?.reject(new Error('The photo model could not run.'));
   };
   return worker;
 }

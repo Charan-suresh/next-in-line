@@ -4,6 +4,7 @@ import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import head from '../data/photoHead.json';
 import faults from '../data/photoFaults.json';
 import twin from '../data/twinModel.json';
+import wait from '../data/photoWait.json';
 import { encoderInput, findFault, linear, photoFeatures, type Pixels, squarePixels } from './photoInput';
 import { middlePalette, type PetLook, readLook } from './twinModel';
 
@@ -12,7 +13,7 @@ export interface PhotoReading {
   score: number;
   /** Set when the photo looks spoiled: blurry, dark and so on. */
   fault: string | null;
-  /** For finding a twin. */
+  /** For finding a twin and for the wait forecast. */
   look: PetLook;
 }
 
@@ -65,7 +66,7 @@ async function read(photo: Pixels): Promise<PhotoReading> {
   return {
     score: linear(x, head.weights, head.bias),
     fault: findFault(x, faults),
-    look: readLook(x, middlePalette(rgb), twin),
+    look: { ...readLook(x, middlePalette(rgb), twin), wait: linear(x, wait.weights, wait.bias) },
   };
 }
 

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { PawPrint } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, PawPrint } from 'lucide-react';
 import { SHELTER_PETS } from './data/shelterPets';
 import { rankTwins } from './lib/scoring';
 import { readPhoto } from './lib/photoModel';
@@ -17,11 +17,17 @@ import { RescuerTool } from './components/RescuerTool';
 import { Evidence } from './components/Evidence';
 import { Economics } from './components/Economics';
 import { EmbedSection } from './components/Embed';
+import { SiteMenu } from './components/SiteMenu';
+import { type Page, pageOf, TITLES } from './lib/pages';
 import { useGifts, useOwnPets } from './lib/saved';
 import type { Species } from './types';
 
-const scrollTo = (id: string) =>
-  requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
+/** Sections on another page are reached through the address, so Back works. */
+function scrollTo(id: string) {
+  const section = document.getElementById(id);
+  if (section?.closest('[hidden]')) window.location.hash = id;
+  else requestAnimationFrame(() => section?.scrollIntoView({ block: 'start' }));
+}
 
 const SHADOW = SHELTER_PETS.find((p) => p.id === 'my-dog-003')!;
 
@@ -30,14 +36,20 @@ const NAV = [
   ['waiting', 'Who’s waiting'],
   ['play', 'Play'],
   ['rescuers', 'For rescuers'],
-  ['costs', 'Costs'],
+  ['evidence', 'Evidence and costs'],
 ] as const;
 
 /** Sections without their own link light up their neighbour's. */
-const PART_OF: Record<string, string> = { add: 'rescuers', listing: 'rescuers' };
+const PART_OF: Record<string, string> = {
+  help: 'twin',
+  add: 'rescuers',
+  listing: 'rescuers',
+  embed: 'rescuers',
+  costs: 'evidence',
+};
 
 /** Id of the section crossing the middle of the screen. */
-function useSectionInView() {
+function useSectionInView(page: Page) {
   const [id, setId] = useState('');
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -48,10 +60,50 @@ function useSectionInView() {
       },
       { rootMargin: '-50% 0px -50% 0px' },
     );
-    document.querySelectorAll('main > section').forEach((s) => io.observe(s));
+    document.querySelectorAll('main section').forEach((s) => io.observe(s));
     return () => io.disconnect();
-  }, []);
+  }, [page]);
   return id;
+}
+
+/** The page named in the address. Pages stay mounted once opened, so half-filled forms survive. */
+function usePage() {
+  const [{ page, id }, setPlace] = useState(() => {
+    const first = window.location.hash.slice(1);
+    return { page: pageOf(first) ?? ('home' as Page), id: '' };
+  });
+  const seen = useRef(new Set<Page>());
+  seen.current.add(page);
+  const left = useRef<Partial<Record<Page, number>>>({});
+  const now = useRef(page);
+
+  useEffect(() => {
+    const follow = () => {
+      const to = window.location.hash.slice(1);
+      const next = pageOf(to);
+      if (!next || next === now.current) return; // the browser scrolls within a page
+      left.current[now.current] = window.scrollY;
+      now.current = next;
+      setPlace({ page: next, id: to });
+    };
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
+
+  const opened = useRef(page);
+  useLayoutEffect(() => {
+    document.title = TITLES[page];
+    if (opened.current === page) return;
+    opened.current = page;
+    const section = document.getElementById(id);
+    const first = section?.parentElement?.firstElementChild === section;
+    if (section && !first) section.scrollIntoView({ behavior: 'instant', block: 'start' });
+    // Only Back leads to an address with no section, so return to where they were.
+    else window.scrollTo({ behavior: 'instant', top: section ? 0 : (left.current[page] ?? 0) });
+    section?.focus({ preventScroll: true });
+  }, [page, id]);
+
+  return { page, seen: seen.current };
 }
 
 /** `/?pet=<id>` comes from the embed widget and opens straight on that pet. */
@@ -64,7 +116,8 @@ export default function App() {
   const { funded, raised, meals, give, addMeals } = useGifts();
   const { own, kept, save, remove } = useOwnPets();
   const [picked, setPicked] = useState<string[]>([]);
-  const here = useSectionInView();
+  const { page, seen } = usePage();
+  const here = useSectionInView(page);
   const [photo, setPhoto] = useState<AnalyzedPetPhoto>(SAMPLE_PHOTOS[0]);
   /** What the photo model saw in an added photo; samples were read in advance. */
   const [read, setRead] = useState<PetLook | null>(null);
@@ -159,16 +212,10 @@ export default function App() {
         Skip to content
       </a>
       <header className="top">
-        <a className="wordmark" href="#main">
+        <a className="wordmark" href="#top" aria-label="PawTwin, home">
           <PawPrint size={24} aria-hidden="true" /> PawTwin
         </a>
-        <nav aria-label="Sections">
-          {NAV.map(([id, label]) => (
-            <a key={id} href={`#${id}`} aria-current={(PART_OF[here] ?? here) === id ? 'true' : undefined}>
-              {label}
-            </a>
-          ))}
-        </nav>
+        <SiteMenu links={NAV} here={PART_OF[here] ?? here} />
         <button type="button" className="btn btn-marigold" onClick={() => help(helping.pet.id)}>
           {raised > 0 ? `RM ${raised} given` : `Help ${helping.pet.name}`}
         </button>
@@ -186,6 +233,7 @@ export default function App() {
         }}
       />
       <main id="main">
+        <div className="page" hidden={page !== 'home'}>
         <Hero onAddPhoto={addPhoto} />
         <TwinStudio
           photo={photo}
@@ -211,7 +259,6 @@ export default function App() {
           }}
           onSponsor={help}
         />
-        <WaitingLine onSponsor={help} />
         <CarePack
           key={helping.pet.id}
           match={helping}
@@ -222,18 +269,50 @@ export default function App() {
             give(...gift);
           }}
         />
+        <WaitingLine onSponsor={help} />
         <WhoAmI meals={meals} onMeals={addMeals} />
+        <section className="band paper" aria-label="More from PawTwin">
+          <ul className="doors">
+            <li>
+              <a href="#rescuers">
+                <strong>For rescuers</strong>
+                <span>Pick your pet’s best photo, then make a page people can give through.</span>
+                <ArrowRight size={26} aria-hidden="true" />
+              </a>
+            </li>
+            <li>
+              <a href="#evidence">
+                <strong>Evidence and costs</strong>
+                <span>How well the models work, and how much could reach rescuers.</span>
+                <ArrowRight size={26} aria-hidden="true" />
+              </a>
+            </li>
+          </ul>
+        </section>
+        </div>
+        {seen.has('rescuers') && <div className="page" hidden={page !== 'rescuers'}>
         <PhotoPicker
           onUse={(previews) => {
             setPicked(previews);
             scrollTo('add');
           }}
         />
-        <AddPet own={own} kept={kept} picked={picked} onSave={save} onRemove={remove} />
+        <AddPet
+          own={own}
+          kept={kept}
+          picked={picked}
+          looks={ownLooks}
+          onLook={(url, seen) => setOwnLooks((l) => ({ ...l, [url]: seen }))}
+          onSave={save}
+          onRemove={remove}
+        />
         <RescuerTool pets={pets} />
-        <Evidence />
-        <Economics />
         <EmbedSection own={own} />
+        </div>}
+        {seen.has('evidence') && <div className="page" hidden={page !== 'evidence'}>
+          <Evidence />
+          <Economics />
+        </div>}
       </main>
       <footer className="band pine foot">
         <div className="foot-call">

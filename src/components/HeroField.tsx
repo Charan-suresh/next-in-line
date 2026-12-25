@@ -48,7 +48,7 @@ export function HeroField({ stepsRef }: { stepsRef: RefObject<HTMLDivElement | n
 
     const follow = () => {
       raf = 0;
-      if (!states.length || !stepsRef.current) return;
+      if (!states.length || !stepsRef.current?.offsetParent) return; // still loading, or on another page
       const p = storyProgress(stepsRef.current);
       if (p === 0 && leg === -1) return; // leave the opening animation alone
       const next = Math.min(VIEWS.length - 1, Math.floor(p));
@@ -77,11 +77,14 @@ export function HeroField({ stepsRef }: { stepsRef: RefObject<HTMLDivElement | n
       });
     window.addEventListener('scroll', queue, { passive: true });
     window.addEventListener('resize', queue);
+    const shown = new ResizeObserver(queue); // coming back from another page
+    shown.observe(stepsRef.current!);
     return () => {
       live = false;
       cancelAnimationFrame(raf);
       window.removeEventListener('scroll', queue);
       window.removeEventListener('resize', queue);
+      shown.disconnect();
       field.destroy();
     };
   }, [stepsRef]);

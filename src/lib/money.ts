@@ -14,6 +14,31 @@ export function gatewayFeeRm(amountRm: number, rail: PaymentRail): number {
   return Number(fee.toFixed(2));
 }
 
+export interface Guess {
+  /** People who give, out of 1,000 visitors. */
+  givers: number;
+  giftRm: number;
+}
+
+/**
+ * The middle and high shares are M+R Benchmarks 2025: 1.1% of visitors give to
+ * animal charities and 1.5% across all charities, neither of them Malaysian. The
+ * low share, about half that, is our own caution for a site nobody knows yet.
+ * Gifts stay inside the RM 10 to RM 50 The Sun reports for most donors to
+ * Malaysian medical crowdfunding, and near what the care items here cost.
+ */
+export const INCOME = {
+  low: { givers: 5, giftRm: 10 },
+  middle: { givers: 11, giftRm: 20 },
+  high: { givers: 15, giftRm: 35 },
+} satisfies Record<string, Guess>;
+
+export function income({ givers, giftRm }: Guess, rail: PaymentRail, hostingRm: number) {
+  const total = givers * giftRm;
+  const fees = givers * gatewayFeeRm(giftRm, rail);
+  return { total, fees, reach: Math.max(0, total - fees - hostingRm) };
+}
+
 export function fundedCount(
   pet: ShelterPet,
   m: FundingMilestone,

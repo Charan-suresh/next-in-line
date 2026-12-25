@@ -3,6 +3,8 @@
 A zero-server-inference digital fundraising prototype built for **PetFinder.my – AI Fur Good** (Kaggle Hackathon).
 
 ## What It Does
+The home page is for givers (1, 2, 3, 4, 5). Rescuer tools (6, 7, 8, 9) and evidence and costs (10) have their own pages, reached at `/#rescuers` and `/#evidence`. `src/lib/pages.ts` maps each section to its page.
+
 1. **Dot field:** 14,993 dots, one per pet in the Adoption Prediction dataset. The 4,197 still listed after 100 days draw the dog. Scrolling regroups the dots by wait, photos and rescuer size.
 2. **Twin finder:** Add a pet photo and the photo model matches it to the rescue that looks most like it, with a nudge toward pets likely to wait over 100 days. Until the model has loaded, pets are matched by average colour. The photo's own 96 × 96 pixels rearrange into the twin. Photos never leave the device.
 3. **Photo appeal:** A DINOv2-small encoder with a ridge head runs in a web worker and places the photo in one of three broad groups. It loads only when a visitor adds a photo or asks for a reading (about 28 MB, then cached).
@@ -12,7 +14,7 @@ A zero-server-inference digital fundraising prototype built for **PetFinder.my �
 7. **Add a pet:** A rescuer fills in one form and gets a page people can give through (demo checkout), a link and a widget. There is no server: the listing and a photo of about 7 KB are packed into the link after `#pet=`, a part browsers never send. `src/lib/listing.ts` checks every field before showing it. Gifts are counted only on the giver's own device.
 8. **Listing tester for rescuers:** Shows how the model's 100-day estimate differs for past listings with more photos or longer stories, and says that this may not be the cause.
 9. **Embed widget:** `/?embed=<pet id>` renders a small card for any site's iframe, linking back to `/?pet=<pet id>#help`. A rescuer's own pet uses `/?embed=own#pet=…`.
-10. **Evidence and costs:** Validation results for all four models, including where they fall short, and an adjustable cost estimate.
+10. **Evidence and costs:** Validation results for all four models, including where they fall short, and a low, middle and high estimate of what would reach rescuers, with sources and adjustable numbers.
 
 > **Important:** All shelter profiles, donations, and sponsor payouts in this demo are **synthetic / simulated**. No live PetFinder.my data is scraped or queried.
 
@@ -30,7 +32,7 @@ npm run build    # Production static bundle -> dist/
 
 | Model | Result | Compared with |
 |---|---|---|
-| Long wait ([script](notebook/wait_model/wait_model.py)) | AUC 0.763, or 0.729 if the optional questions are skipped | 0.702 for the first version |
+| Long wait ([script](notebook/wait_model/wait_model.py)) | AUC 0.785 once the pet's photo has been read, 0.763 before that; 0.761 and 0.729 if the optional questions are skipped | 0.702 for the first version |
 | Twin ([script](notebook/twin_model/twin_model.py)) | 28.7% of picks from 50 pets share species, main colour and fur length | 8.1% at random, 8.1% for average colour |
 
 Both read photo features made once by [photo_features.py](notebook/photo_features/photo_features.py). They train on Kaggle; each folder holds its settings and `results.json`.

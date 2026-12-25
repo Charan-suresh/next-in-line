@@ -82,147 +82,184 @@
     0.7769
    ],
    "brier": 0.1678
+  },
+  "photo trees, all answered": {
+   "auc": 0.7849,
+   "auc95": [
+    0.7687,
+    0.8029
+   ],
+   "brier": 0.1597
+  },
+  "photo trees, optional questions skipped": {
+   "auc": 0.7606,
+   "auc95": [
+    0.7488,
+    0.7738
+   ],
+   "brier": 0.1664
   }
  },
  "gains": {
-  "site trees, all answered": {
-   "gain": 0.0607,
+  "photo trees, all answered": {
+   "gain": 0.0829,
    "gain95": [
-    0.0412,
-    0.0821
+    0.0628,
+    0.1034
    ]
   },
-  "site trees, optional questions skipped": {
-   "gain": 0.0271,
+  "photo trees, optional questions skipped": {
+   "gain": 0.0585,
    "gain95": [
-    0.0176,
-    0.0374
+    0.0461,
+    0.0711
    ]
   }
  },
+ "photo": {
+  "ship": true,
+  "alone": 0.7169,
+  "gains": {
+   "all answered": {
+    "gain": 0.0222,
+    "gain95": [
+     0.0171,
+     0.0277
+    ]
+   },
+   "optional questions skipped": {
+    "gain": 0.0315,
+    "gain95": [
+     0.0245,
+     0.0385
+    ]
+   }
+  }
+ },
+ "described": "photo trees",
  "segments": {
   "1 pet": {
    "pets": 3783,
    "real": 0.4367,
    "today": 0.3048,
-   "new": 0.4269,
-   "skipped": 0.3217,
+   "new": 0.4241,
+   "skipped": 0.3216,
    "aucToday": 0.6653,
-   "aucNew": 0.7072
+   "aucNew": 0.7346
   },
   "2 to 9 pets": {
    "pets": 5238,
    "real": 0.2864,
    "today": 0.2804,
-   "new": 0.2868,
-   "skipped": 0.2861,
+   "new": 0.2867,
+   "skipped": 0.2857,
    "aucToday": 0.6918,
-   "aucNew": 0.72
+   "aucNew": 0.7549
   },
   "10 to 50 pets": {
    "pets": 3490,
    "real": 0.2052,
    "today": 0.2644,
-   "new": 0.2051,
-   "skipped": 0.2546,
+   "new": 0.2048,
+   "skipped": 0.2583,
    "aucToday": 0.7425,
-   "aucNew": 0.7629
+   "aucNew": 0.773
   },
   "more than 50 pets": {
    "pets": 2482,
    "real": 0.1326,
    "today": 0.2677,
-   "new": 0.139,
-   "skipped": 0.2594,
+   "new": 0.1385,
+   "skipped": 0.2503,
    "aucToday": 0.7462,
-   "aucNew": 0.7408
+   "aucNew": 0.7863
   },
   "dogs": {
    "pets": 8132,
    "real": 0.2969,
    "today": 0.2979,
-   "new": 0.2898,
-   "skipped": 0.3038,
+   "new": 0.289,
+   "skipped": 0.3035,
    "aucToday": 0.7022,
-   "aucNew": 0.7626
+   "aucNew": 0.7883
   },
   "cats": {
    "pets": 6861,
    "real": 0.2599,
    "today": 0.2604,
-   "new": 0.2654,
-   "skipped": 0.259,
+   "new": 0.2645,
+   "skipped": 0.2577,
    "aucToday": 0.699,
-   "aucNew": 0.7617
+   "aucNew": 0.7794
   },
   "under 1 year": {
    "pets": 11244,
    "real": 0.2367,
    "today": 0.2328,
-   "new": 0.2386,
-   "skipped": 0.2406,
+   "new": 0.2365,
+   "skipped": 0.2421,
    "aucToday": 0.6757,
-   "aucNew": 0.7585
+   "aucNew": 0.7784
   },
   "5 years or older": {
    "pets": 591,
    "real": 0.3096,
    "today": 0.3096,
-   "new": 0.315,
-   "skipped": 0.3235,
+   "new": 0.3152,
+   "skipped": 0.3075,
    "aucToday": 0.6625,
-   "aucNew": 0.7507
+   "aucNew": 0.7768
   },
   "no photo": {
    "pets": 341,
    "real": 0.6246,
    "today": 0.3292,
-   "new": 0.6106,
-   "skipped": 0.5851,
+   "new": 0.6292,
+   "skipped": 0.5997,
    "aucToday": 0.6553,
-   "aucNew": 0.7026
+   "aucNew": 0.6941
   }
  },
  "calibration": [
   {
-   "said": 0.044,
-   "real": 0.054
+   "said": 0.0322,
+   "real": 0.038
   },
   {
-   "said": 0.0816,
-   "real": 0.0747
+   "said": 0.0654,
+   "real": 0.0647
   },
   {
-   "said": 0.1172,
-   "real": 0.1054
+   "said": 0.1008,
+   "real": 0.0994
   },
   {
-   "said": 0.1601,
-   "real": 0.1628
+   "said": 0.1418,
+   "real": 0.1508
   },
   {
-   "said": 0.2105,
-   "real": 0.2147
+   "said": 0.1914,
+   "real": 0.2
   },
   {
-   "said": 0.2686,
-   "real": 0.2862
+   "said": 0.2532,
+   "real": 0.2708
   },
   {
-   "said": 0.3347,
-   "real": 0.3396
+   "said": 0.3308,
+   "real": 0.3296
   },
   {
-   "said": 0.4117,
-   "real": 0.4123
+   "said": 0.423,
+   "real": 0.4209
   },
   {
-   "said": 0.5057,
-   "real": 0.5137
+   "said": 0.5385,
+   "real": 0.5397
   },
   {
-   "said": 0.6527,
-   "real": 0.636
+   "said": 0.7006,
+   "real": 0.6853
   }
  ],
  "sameRescuer": {
@@ -260,30 +297,60 @@
   }
  },
  "importance": {
-  "dog": 0.0749,
-  "ageMonths": 0.2672,
-  "local": 0.0701,
-  "female": 0.0082,
-  "sterilized": 0.0379,
-  "vaccinated": 0.0137,
-  "dewormed": 0.0088,
-  "healthy": 0.0046,
-  "feeRm": 0.0228,
-  "photos": 0.1004,
-  "storyChars": 0.0359,
-  "storyWords": 0.0203,
-  "selangor": 0.0305,
-  "kualaLumpur": 0.0038,
-  "black": 0.0071,
-  "brown": 0.0026,
-  "golden": 0.0011,
-  "yellow": 0.0005,
-  "cream": 0.0061,
-  "gray": 0.0023,
-  "white": 0.0033,
-  "pets": 0.0624,
-  "fur": 0.0285,
-  "size": 0.0154,
-  "rescuer": 0.1712
+  "site trees": {
+   "dog": 0.0749,
+   "ageMonths": 0.2672,
+   "local": 0.0701,
+   "female": 0.0082,
+   "sterilized": 0.0379,
+   "vaccinated": 0.0137,
+   "dewormed": 0.0088,
+   "healthy": 0.0046,
+   "feeRm": 0.0228,
+   "photos": 0.1004,
+   "storyChars": 0.0359,
+   "storyWords": 0.0203,
+   "selangor": 0.0305,
+   "kualaLumpur": 0.0038,
+   "black": 0.0071,
+   "brown": 0.0026,
+   "golden": 0.0011,
+   "yellow": 0.0005,
+   "cream": 0.0061,
+   "gray": 0.0023,
+   "white": 0.0033,
+   "pets": 0.0624,
+   "fur": 0.0285,
+   "size": 0.0154,
+   "rescuer": 0.1712
+  },
+  "photo trees": {
+   "dog": 0.0321,
+   "ageMonths": 0.1054,
+   "local": 0.0354,
+   "female": 0.0053,
+   "sterilized": 0.0175,
+   "vaccinated": 0.0049,
+   "dewormed": 0.0057,
+   "healthy": 0.0024,
+   "feeRm": 0.0214,
+   "photos": 0.0381,
+   "storyChars": 0.0353,
+   "storyWords": 0.0144,
+   "selangor": 0.022,
+   "kualaLumpur": 0.0026,
+   "black": 0.0021,
+   "brown": 0.0016,
+   "golden": 0.0007,
+   "yellow": 0.0005,
+   "cream": 0.0017,
+   "gray": 0.0018,
+   "white": 0.0012,
+   "pets": 0.0429,
+   "fur": 0.0084,
+   "size": 0.008,
+   "rescuer": 0.1328,
+   "photoRisk": 0.4557
+  }
  }
 }

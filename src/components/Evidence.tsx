@@ -37,9 +37,9 @@ function Scale({ marks }: { marks: { label: string; auc: number; main?: boolean 
 
 export function Evidence() {
   return (
-    <section className="band pandan" id="evidence" aria-labelledby="evidence-title">
+    <section className="band pandan" id="evidence" tabIndex={-1} aria-labelledby="evidence-title">
       <header className="head">
-        <h2 id="evidence-title">What the models can and can’t do</h2>
+        <h1 id="evidence-title">What the models can and can’t do</h1>
         <p>
           All four run in your browser, and each was tested on data it hadn’t seen.
         </p>
@@ -66,8 +66,9 @@ export function Evidence() {
           <h3>Who will wait over 100 days? Useful.</h3>
           <Scale
             marks={[
-              { label: 'Every question answered, used here', auc: wait.auc, main: true },
-              { label: 'Optional questions skipped', auc: wait.aucSkipped },
+              { label: 'Photo read, every question answered', auc: wait.aucPhoto, main: true },
+              { label: 'Photo not read yet', auc: wait.auc },
+              { label: 'Photo read, optional questions skipped', auc: wait.aucPhotoSkipped },
               { label: 'Our earlier model', auc: wait.aucBefore },
             ]}
           />

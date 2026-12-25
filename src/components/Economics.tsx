@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DOWNLOAD_MB } from './PhotoAppeal';
-import { gatewayFeeRm, MYR_PER_USD, type PaymentRail } from '../lib/money';
+import { type Guess, INCOME, income, MYR_PER_USD, type PaymentRail } from '../lib/money';
 
 const TRAFFIC_USD_PER_GB = 0.12;
 // Worst case: all 1,000 people download the photo model, on a host that charges for traffic.
@@ -8,46 +8,77 @@ const HOSTING_USD = 0.2 + DOWNLOAD_MB * TRAFFIC_USD_PER_GB;
 const HOSTING_RM = HOSTING_USD * MYR_PER_USD;
 const whole = (n: number) => `RM ${Math.round(n).toLocaleString('en-US')}`;
 
+const tens = (n: number) => `RM ${(Math.round(n / 10) * 10).toLocaleString('en-US')}`;
+const ROWS = [
+  ['Low', INCOME.low],
+  ['Middle', INCOME.middle],
+  ['High', INCOME.high],
+] as const;
+
 export function Economics() {
-  const [givers, setGivers] = useState(20);
-  const [gift, setGift] = useState(30);
+  const [givers, setGivers] = useState<number>(INCOME.middle.givers);
+  const [gift, setGift] = useState<number>(INCOME.middle.giftRm);
   const [rail, setRail] = useState<PaymentRail>('stripe_my');
-  const total = givers * gift;
-  const fees = givers * gatewayFeeRm(gift, rail);
-  const reach = Math.max(0, total - fees - HOSTING_RM);
-  const share = (n: number) => `${(n / total) * 100}%`;
+  const of = (guess: Guess) => income(guess, rail, HOSTING_RM);
+  const longest = of(INCOME.high).total;
+  const mine = of({ givers, giftRm: gift });
 
   return (
     <section className="band paper" id="costs" aria-labelledby="costs-title">
       <div className="costs">
         <header className="head">
           <h2 id="costs-title">
-            About {whole(reach)} of {whole(total)} would reach rescuers
+            {tens(of(INCOME.low).reach)} to {tens(of(INCOME.high).reach)} could reach rescuers
           </h2>
-          <p>For 1,000 people using PawTwin in a month. Change the guesses to see what happens.</p>
+          <p>
+            For every 1,000 visitors in a month. Our middle guess is about{' '}
+            {tens(of(INCOME.middle).reach)}.
+          </p>
         </header>
 
-        <div className="flow" role="img" aria-label={`${whole(reach)} to rescuers, ${whole(fees)} payment fees, RM ${HOSTING_RM.toFixed(2)} hosting`}>
-          <span className="flow-reach" style={{ width: share(reach) }} />
-          <span className="flow-fee" style={{ width: share(fees) }} />
-          <span className="flow-host" style={{ width: share(HOSTING_RM) }} />
-        </div>
+        <ul className="guesses">
+          {ROWS.map(([name, guess]) => {
+            const { total, fees, reach } = of(guess);
+            const width = (n: number) => ({ width: `${(n / longest) * 100}%` });
+            return (
+              <li key={name}>
+                <p>
+                  <strong>{name}</strong> {guess.givers} people give RM {guess.giftRm}
+                </p>
+                <div className="flow" aria-hidden="true">
+                  <span className="flow-reach" style={width(reach)} />
+                  <span className="flow-fee" style={width(fees)} />
+                  <span className="flow-host" style={width(HOSTING_RM)} />
+                </div>
+                <p>
+                  <strong>{whole(reach)}</strong> of {whole(total)}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
         <ul className="flow-key">
           <li>
-            <i className="flow-reach" /> Rescuers <strong>{whole(reach)}</strong>
+            <i className="flow-reach" /> Reaches rescuers
           </li>
           <li>
-            <i className="flow-fee" /> Payment fees <strong>{whole(fees)}</strong>
+            <i className="flow-fee" /> Payment fees
           </li>
           <li>
-            <i className="flow-host" /> Hosting and AI <strong>RM {HOSTING_RM.toFixed(2)}</strong>
+            <i className="flow-host" /> Hosting and AI, RM {HOSTING_RM.toFixed(2)}
           </li>
         </ul>
 
+        <div className="guess-own">
+          <h3>Try your own numbers</h3>
+          <p aria-live="polite">
+            <strong>{whole(mine.reach)}</strong> of {whole(mine.total)} would reach rescuers.
+          </p>
+        </div>
         <div className="cost-inputs">
           <label className="range" htmlFor="givers">
             <span>
-              People who give, out of 1,000 <strong>{givers}</strong>
+              Visitors who give, out of 1,000 <strong>{givers}</strong>
             </span>
             <input
               id="givers"
@@ -92,7 +123,17 @@ export function Economics() {
           </div>
         </div>
         <p className="fine">
-          These are estimates, not results. Card fees assume Stripe Malaysia at 3% + RM 1, and
+          These are estimates, not results. About 11 in 1,000 visitors give on animal charities’
+          websites and 15 in 1,000 across all charities, according to{' '}
+          <a href="https://www.2025.mrbenchmarks.com/website-performance.html">M+R Benchmarks 2025</a>.
+          Those charities aren’t Malaysian, and their visitors came to see a charity, so ours could
+          give less. The low guess of 5 is our own. Gift sizes are guesses too, within the RM 10 to
+          RM 50{' '}
+          <a href="https://thesun.my/news/increase-medical-crowdfunding-cases/">The Sun reports</a> for
+          most donors to Malaysian medical crowdfunding.
+        </p>
+        <p className="fine">
+          Card fees assume Stripe Malaysia at 3% + RM 1, and
           DuitNow at 0.5%. Hosting is about US${HOSTING_USD.toFixed(2)} a month at RM {MYR_PER_USD} to the
           dollar. Most of that is everyone downloading the {DOWNLOAD_MB} MB photo model at an
           assumed US${TRAFFIC_USD_PER_GB} per GB, and some hosts don’t charge for traffic. The

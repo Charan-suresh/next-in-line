@@ -170,7 +170,7 @@ export function PhotoPicker({ onUse }: { onUse: (previews: string[]) => void }) 
 
   const choose = () => fileRef.current?.click();
   return (
-    <section className="band pine" id="rescuers" aria-labelledby="picker-title">
+    <section className="band pine" id="rescuers" tabIndex={-1} aria-labelledby="picker-title">
       <div
         className={`shots-tool ${dragging ? 'is-dragging' : ''}`}
         onDragOver={(e) => {
@@ -187,7 +187,7 @@ export function PhotoPicker({ onUse }: { onUse: (previews: string[]) => void }) 
         }}
       >
         <div className="shots-copy">
-          <h2 id="picker-title">For rescuers: start with the photos</h2>
+          <h1 id="picker-title">For rescuers: start with the photos</h1>
           <p>
             Add up to {MAX} photos of one pet. We’ll put them in order, with the one most likely to
             catch an adopter’s eye at the front.

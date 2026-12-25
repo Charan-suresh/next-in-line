@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { SHELTER_PETS } from '../data/shelterPets';
 import model from '../data/waitTrees.json';
+import photoModel from '../data/waitPhotoTrees.json';
 import checks from './fixtures/waitChecks.json';
+import photoChecks from './fixtures/waitPhotoChecks.json';
 import { runTrees, waitAnswers, waitChance } from './waitModel';
 
 describe('wait model', () => {
   it('gives the same answers here as it did in training, skipped questions included', () => {
-    expect(checks.some((c) => c.x.includes(null))).toBe(true);
-    for (const { x, p } of checks) expect(runTrees(x.map((v) => v ?? NaN))).toBeCloseTo(p, 5);
+    for (const [{ trees }, rows] of [[model, checks], [photoModel, photoChecks]] as const) {
+      expect(rows.some((c) => c.x.includes(null))).toBe(true);
+      for (const { x, p } of rows) expect(runTrees(trees, x.map((v) => v ?? NaN))).toBeCloseTo(p, 5);
+    }
   });
 
   it('answers every question the model asks', () => {
@@ -18,6 +22,14 @@ describe('wait model', () => {
       expect(waitChance(pet)).toBeGreaterThan(0);
       expect(waitChance(pet)).toBeLessThan(1);
     }
+  });
+
+  it('uses the photo only once it has been read, and only if the listing has one', () => {
+    const [pet] = SHELTER_PETS;
+    const see = (wait?: number, photoCount = 3) => waitChance({ ...pet, look: { ...pet.look!, wait } }, { photoCount });
+    expect(see()).toBe(waitChance({ ...pet, look: undefined }, { photoCount: 3 }));
+    expect(see(1)).toBeGreaterThan(see(-3));
+    expect(see(1, 0)).toBe(see(-3, 0));
   });
 
   it('expects small rescuers to wait longer than shelters', () => {

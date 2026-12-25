@@ -12,7 +12,7 @@ const last = <T,>(items: T[]) => items[items.length - 1];
 export function Hero({ onAddPhoto }: { onAddPhoto: () => void }) {
   const stepsRef = useRef<HTMLDivElement>(null);
   return (
-    <section className="band pine hero" aria-labelledby="hero-title">
+    <section className="band pine hero" id="top" aria-labelledby="hero-title">
       <div className="hero-copy">
         <h1 id="hero-title">Your pet has a twin still waiting for a home</h1>
         <p className="lead">

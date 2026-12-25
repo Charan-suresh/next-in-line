@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Camera, Check, Heart, Lightbulb } from 'lucide-react';
+import { Camera, Check, ChevronDown, Heart, Lightbulb } from 'lucide-react';
 import type { Species, TwinMatch } from '../types';
 import { type AnalyzedPetPhoto, SAMPLE_PHOTOS } from '../lib/imageBrowser';
 import { waitChance } from '../lib/waitModel';
@@ -28,6 +28,9 @@ interface TwinStudioProps {
   onSponsor: (petId: string) => void;
 }
 
+/** Phones start with the photo tips folded away, unless the visitor's own photo has one. */
+const ROOMY = window.matchMedia('(min-width: 561px)').matches;
+
 function describe(look: PetLook) {
   const { species, colours } = sees(look);
   return `A ${species}${colours.length ? `, ${new Intl.ListFormat('en').format(colours)} in the coat` : ''}`;
@@ -44,6 +47,7 @@ export function TwinStudio(props: TwinStudioProps) {
   const [dragging, setDragging] = useState(false);
   const { pet } = active;
   const passed = photo.analysis.tips.filter((t) => t.passed).length;
+  const allGood = passed === photo.analysis.tips.length;
 
   return (
     <section className="band paper" id="twin" aria-labelledby="twin-title">
@@ -66,8 +70,7 @@ export function TwinStudio(props: TwinStudioProps) {
         <header className="studio-head">
           <h2 id="twin-title">Watch your pet turn into their twin</h2>
           <p>
-            The same pixels, rearranged. Drag the slider to go back and forth, or drop your own
-            photo here.
+            The same pixels, rearranged. Drag the slider to go back and forth, or add your own photo.
           </p>
         </header>
 
@@ -185,10 +188,13 @@ export function TwinStudio(props: TwinStudioProps) {
 
         <PhotoAppeal key={photo.previewUrl} photo={photo} onLook={props.onLook} onBusy={props.onChecking} />
 
-        <div className="checks">
-          <h3>
-            Photo check: {passed} of {photo.analysis.tips.length} good
-          </h3>
+        <details className="checks" open={ROOMY || (!photo.samplePetId && !allGood)}>
+          <summary>
+            <h3>
+              Photo check: {passed} of {photo.analysis.tips.length} good
+            </h3>
+            <ChevronDown size={24} aria-hidden="true" />
+          </summary>
           <ul>
             {photo.analysis.tips.map((t) => (
               <li key={t.key} className={t.passed ? 'ok' : 'todo'}>
@@ -204,7 +210,7 @@ export function TwinStudio(props: TwinStudioProps) {
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       </div>
     </section>
   );

@@ -1,4 +1,5 @@
-import model from '../data/waitTrees.json';
+import form from '../data/waitTrees.json';
+import withPhoto from '../data/waitPhotoTrees.json';
 import type { ShelterPet } from '../types';
 import { COLOURS, LIMITS } from './listing';
 
@@ -15,9 +16,9 @@ export interface ListingChange {
 export const photosOn = (pet: ShelterPet) => pet.photoCount ?? (pet.pawpularityFlags.blur ? 1 : 3);
 
 /** Boosted trees from notebook/wait_model. NaN means the question was skipped. */
-export function runTrees(x: number[]): number {
+export function runTrees(trees: Node[][], x: number[]): number {
   let sum = 0;
-  for (const nodes of model.trees as Node[][]) {
+  for (const nodes of trees) {
     let n = nodes[0];
     while (n.length > 1) {
       const v = x[n[0]];
@@ -67,8 +68,13 @@ export function waitAnswers(pet: ShelterPet, change: ListingChange = {}): Record
   };
 }
 
-/** Estimated chance of still waiting 100 days after the pet was first listed. */
+/**
+ * Estimated chance of still waiting 100 days after the pet was first listed. Once
+ * the photo has been read, a second set of trees takes over that uses it as well.
+ */
 export function waitChance(pet: ShelterPet, change?: ListingChange): number {
   const answers = waitAnswers(pet, change);
-  return runTrees(model.features.map((f) => answers[f]));
+  const photoRisk = pet.look?.wait;
+  const model = photoRisk === undefined || answers.photos === 0 ? form : withPhoto;
+  return runTrees(model.trees, model.features.map((f) => (f === 'photoRisk' ? photoRisk! : answers[f])));
 }

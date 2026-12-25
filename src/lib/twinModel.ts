@@ -6,6 +6,8 @@ export interface PetLook {
   looks: number[];
   /** Unit vector that stays close between photos of the same pet. */
   same: number[];
+  /** Log odds of a wait over 100 days, going by the photo alone. For the wait model. */
+  wait?: number;
 }
 
 export interface TwinWeights {

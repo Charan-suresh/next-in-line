@@ -7,6 +7,18 @@ Every score is on rescuers the model has never seen. Rules fixed before any resu
     rescuer answers the optional questions and when they skip them.
   * Photo and wording features are only worth a bigger download if they add at
     least 0.01 AUC on top of the form.
+
+The cover photo passed that last rule in the first run (0.761 to 0.782). To bring
+it to the site, the rules fixed beforehand were: at least 0.01 AUC more than the
+site trees with every question answered; still a gain when the optional questions
+are skipped (both 95% intervals above zero); and no more than 0.003 AUC lost for
+a pet whose photo has not been read.
+
+A first try put the photo in the same trees as one number, or as 16. One number
+did better (0.786 against 0.781, from 0.763) but failed the last rule: pets with
+an unread photo lost 0.011. So there are now two sets of trees. A pet whose photo
+has not been read gets exactly the trees it got before, and the photo set is only
+used after reading. That second design was chosen after seeing the first result.
 """
 
 import json
@@ -148,24 +160,27 @@ def with_words(tr, va):
 
 score("  + wording of the story", held_out(with_words))
 
-npz = next((Path(d) / "photo_features.npz" for d, _, fs in walk if "photo_features.npz" in fs), None)
-if npz:
-    z = np.load(npz)
-    cover = z["k"] == 1
-    row = pd.Series(np.arange(len(df)), index=df["PetID"])
-    enc = np.full((len(df), z["enc"].shape[1]), np.nan, np.float32)
-    enc[row[z["pet"][cover]].to_numpy()] = z["enc"][cover]
-    has = ~np.isnan(enc[:, 0])
+z = np.load(next(Path(d) / "photo_features.npz" for d, _, fs in walk if "photo_features.npz" in fs))
+cover = z["k"] == 1
+row = pd.Series(np.arange(len(df)), index=df["PetID"])
+enc = np.full((len(df), z["enc"].shape[1]), np.nan, np.float32)
+enc[row[z["pet"][cover]].to_numpy()] = z["enc"][cover]
+has = ~np.isnan(enc[:, 0])
 
-    def with_photo(tr, va):
-        t = tr[has[tr]]
-        pipe = make_pipeline(StandardScaler(), PCA(40, random_state=SEED)).fit(enc[t])
-        c = np.full((len(df), 40), np.nan)
-        c[has] = pipe.transform(enc[has])
-        x = np.c_[full, c]
-        return big(None).fit(x[tr], y[tr]).predict_proba(x[va])[:, 1]
 
-    score("  + what the cover photo shows", held_out(with_photo))
+def components(tr, n):
+    pipe = make_pipeline(StandardScaler(), PCA(n, random_state=SEED)).fit(enc[tr[has[tr]]])
+    c = np.full((len(df), n), np.nan)
+    c[has] = pipe.transform(enc[has])
+    return c
+
+
+def with_photo(tr, va):
+    x = np.c_[full, components(tr, 40)]
+    return big(None).fit(x[tr], y[tr]).predict_proba(x[va])[:, 1]
+
+
+score("  + what the cover photo shows", held_out(with_photo))
 
 skipped = full.copy()
 skipped[OPTIONAL] = np.nan
@@ -177,14 +192,69 @@ for name, x in {"site trees, all answered": full, "site trees, optional question
         p[va] = m.predict_proba(x.iloc[va])[:, 1]
     score(name, p)
 
+
+# --- the cover photo, small enough for the site -------------------------------
+def fit_head(t, strength):
+    t = t[has[t]]
+    return make_pipeline(StandardScaler(), LogisticRegression(C=strength, max_iter=3000)).fit(enc[t], y[t])
+
+
+def photo_score(tr, strength):
+    """Log odds from the photo alone. Training pets are scored by heads that never saw their rescuer."""
+    s = np.full(len(df), np.nan)
+    s[has] = fit_head(tr, strength).decision_function(enc[has])
+    for a, b in GroupKFold(5).split(tr, groups=who[tr]):
+        rest = tr[b][has[tr[b]]]
+        s[rest] = fit_head(tr[a], strength).decision_function(enc[rest])
+    return s
+
+
+def best_head(tr):
+    """The strength is picked inside the training rescuers only."""
+    t = tr[has[tr]]
+    tried = {c: photo_score(tr, c) for c in (0.0001, 0.0003, 0.001, 0.003)}
+    c = max(tried, key=lambda k: roc_auc_score(y[t], tried[k][t]))
+    return c, tried[c]
+
+
+def fit_photo(x, t):
+    """A missing photo score here always means a listing without a photo."""
+    a = pd.concat([x, skip_some(x)])
+    return small(list(x)).fit(a, np.r_[t, t])
+
+
+alone = np.full(len(y), np.nan)
+with_score = {"all answered": np.zeros(len(y)), "optional questions skipped": np.zeros(len(y))}
+for tr, va in folds:
+    c, s = best_head(tr)
+    print("head strength", c, flush=True)
+    alone[va] = s[va]
+    x = full.assign(photoRisk=s)
+    m = fit_photo(x.iloc[tr], y[tr])
+    for view, v in {"all answered": x, "optional questions skipped": x.assign(**{k: np.nan for k in OPTIONAL})}.items():
+        with_score[view][va] = m.predict_proba(v.iloc[va])[:, 1]
+photo_alone = round(float(roc_auc_score(y[has], alone[has])), 4)
+print(f"the photo alone, pets with one: AUC {photo_alone}")
+photo_gain = {}
+for view, p in with_score.items():
+    score(f"photo trees, {view}", p)
+    b = preds[f"site trees, {view}"]
+    photo_gain[view] = {"gain": round(float(roc_auc_score(y, p) - roc_auc_score(y, b)), 4),
+                        "gain95": interval(lambda s: roc_auc_score(y[s], p[s]) - roc_auc_score(y[s], b[s]))}
+    print("photo gain,", view, photo_gain[view])
+photo_ship = bool(photo_gain["all answered"]["gain"] >= 0.01 and all(g["gain95"][0] > 0 for g in photo_gain.values()))
+print("photo trees:", "SHIP" if photo_ship else "DO NOT SHIP")
+which = "photo trees" if photo_ship else "site trees"  # everything below describes this set
+ANSWERED, SKIPPED = f"{which}, all answered", f"{which}, optional questions skipped"
+
 base = preds["site today: logistic, 13 answers"]
 gains = {}
-for name in ["site trees, all answered", "site trees, optional questions skipped"]:
+for name in [ANSWERED, SKIPPED]:
     p = preds[name]
-    gains[name] = {"gain": round(roc_auc_score(y, p) - roc_auc_score(y, base), 4),
+    gains[name] = {"gain": round(float(roc_auc_score(y, p) - roc_auc_score(y, base)), 4),
                    "gain95": interval(lambda s: roc_auc_score(y[s], p[s]) - roc_auc_score(y[s], base[s]))}
     print("gain over today,", name, gains[name])
-ship = all(g["gain95"][0] > 0 for g in gains.values())
+ship = bool(all(g["gain95"][0] > 0 for g in gains.values()))
 print("SHIP" if ship else "DO NOT SHIP")
 
 # --- where it is right and wrong ----------------------------------------------
@@ -202,7 +272,7 @@ for k, m in parts.items():
     print(f"{k:<20}{s['pets']:>7,}{s['real']:>8.1%}{s['today']:>8.1%}{s['new']:>8.1%}{s['skipped']:>9.1%}"
           f"{s['aucToday']:>11.3f}{s['aucNew']:>9.3f}")
 
-p = preds["site trees, all answered"]
+p = preds[ANSWERED]
 tenth = pd.qcut(p, 10, labels=False)
 calibration = [{"said": round(float(p[tenth == t].mean()), 4), "real": round(float(y[tenth == t].mean()), 4)} for t in range(10)]
 print("\nsaid / real by tenth:", " ".join(f"{c['said']:.0%}/{c['real']:.0%}" for c in calibration))
@@ -223,12 +293,7 @@ for name, t in {"across all rescuers": across_t, "within the same rescuer": with
                   for i, k in enumerate(["perPhoto", "per100Chars"])}
     print(name, same[name])
 
-# --- the file the site loads --------------------------------------------------
-final = fit_small(full, y)
-cols = list(full)
-trees = []
-
-
+# --- the files the site loads -------------------------------------------------
 def flatten(node, out):
     i = len(out)
     out.append(None)
@@ -243,13 +308,7 @@ def flatten(node, out):
     return i
 
 
-for t in final.booster_.dump_model()["tree_info"]:
-    nodes = []
-    flatten(t["tree_structure"], nodes)
-    trees.append(nodes)
-
-
-def run(x):
+def run(trees, x):
     s = 0.0
     for nodes in trees:
         n = nodes[0]
@@ -260,22 +319,48 @@ def run(x):
     return 1 / (1 + np.exp(-s))
 
 
-# Made-up listings, so the file carries no competition rows.
-made = pd.DataFrame({c: rng.integers(0, 2, 12).astype(float) for c in cols})
+# Made-up listings, so the files carry no competition rows.
+made = pd.DataFrame({c: rng.integers(0, 2, 12).astype(float) for c in full})
 made["ageMonths"], made["feeRm"] = rng.integers(1, 120, 12) * 1.0, rng.choice([0.0, 50, 200], 12)
 made["photos"], made["storyChars"] = rng.integers(0, 12, 12) * 1.0, rng.integers(10, 800, 12) * 1.0
 made["storyWords"], made["pets"] = made["storyChars"] // 6, 1.0
 made["fur"], made["size"], made["rescuer"] = (rng.choice([np.nan, 0, 1, 2, 3], 12) for _ in range(3))
-for x in [made, full.iloc[:300], skipped.iloc[:300]]:
-    worst = np.abs(np.array([run(r) for r in x.to_numpy()]) - final.predict_proba(x)[:, 1]).max()
-    print("export check, largest difference", worst)
-    assert worst < 1e-4
 
-out = {"features": cols, "trees": trees,
-       "checks": [{"x": [None if v != v else v for v in r], "p": round(float(run(r)), 6)} for r in made.to_numpy()]}
-Path("/kaggle/working/waitTrees.json").write_text(json.dumps(out, separators=(",", ":")))
-importance = dict(zip(cols, (final.booster_.feature_importance("gain") / final.booster_.feature_importance("gain").sum()).round(4).tolist()))
-print("file size", os.path.getsize("/kaggle/working/waitTrees.json"), "\nimportance", sorted(importance.items(), key=lambda t: -t[1])[:12])
+
+def export(name, model, x, examples):
+    trees = []
+    for t in model.booster_.dump_model()["tree_info"]:
+        nodes = []
+        flatten(t["tree_structure"], nodes)
+        trees.append(nodes)
+    for part in [examples, x.iloc[:300], x.iloc[:300].assign(**{k: np.nan for k in OPTIONAL})]:
+        worst = np.abs(np.array([run(trees, r) for r in part.to_numpy()]) - model.predict_proba(part)[:, 1]).max()
+        print(name, "export check, largest difference", worst)
+        assert worst < 1e-4
+    out = {"features": list(x), "trees": trees,
+           "checks": [{"x": [None if v != v else v for v in r], "p": round(float(run(trees, r)), 6)} for r in examples.to_numpy()]}
+    path = Path("/kaggle/working") / name
+    path.write_text(json.dumps(out, separators=(",", ":")))
+    gain = model.booster_.feature_importance("gain")
+    share = dict(zip(x, (gain / gain.sum()).round(4).tolist()))
+    print("file size", path.stat().st_size, "\nimportance", sorted(share.items(), key=lambda t: -t[1])[:12])
+    return share
+
+
+importance = {"site trees": export("waitTrees.json", fit_small(full, y), full, made)}
+if photo_ship:
+    strength, s = best_head(everyone)
+    x = full.assign(photoRisk=s)
+    importance["photo trees"] = export("waitPhotoTrees.json", fit_photo(x, y), x,
+                                       made.assign(photoRisk=rng.choice([np.nan, -2, -1, 0, 1], 12)))
+    scale, line = fit_head(everyone, strength)
+    weights = np.array([float(f"{w:.5g}") for w in line.coef_[0] / scale.scale_])
+    bias = float(line.intercept_[0] - line.coef_[0] / scale.scale_ @ scale.mean_)
+    off = np.abs(enc[has] @ weights + bias - fit_head(everyone, strength).decision_function(enc[has])).max()
+    print("photo head", strength, "rounding error", off)
+    assert off < 1e-2
+    Path("/kaggle/working/photoWait.json").write_text(json.dumps({"bias": bias, "weights": weights.tolist()}, separators=(",", ":")))
 Path("/kaggle/working/wait_results.json").write_text(json.dumps(
-    {"rows": len(y), "rate": round(float(y.mean()), 4), "ship": ship, "scores": report, "gains": gains, "segments": segments,
+    {"rows": len(y), "rate": round(float(y.mean()), 4), "ship": ship, "scores": report, "gains": gains,
+     "photo": {"ship": photo_ship, "alone": photo_alone, "gains": photo_gain}, "described": which, "segments": segments,
      "calibration": calibration, "sameRescuer": same, "importance": importance}, indent=1))

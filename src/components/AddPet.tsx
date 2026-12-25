@@ -5,8 +5,11 @@ import { COLOURS, isoDay, LIMITS, type Listing, packLink, parseListing, STATES, 
 import { rm } from '../lib/money';
 import { buildPet, linkPhoto, smallCopy } from '../lib/petPhoto';
 import type { OwnPet } from '../lib/saved';
+import { photoModelReady, readPhoto } from '../lib/photoModel';
+import type { PetLook } from '../lib/twinModel';
 import { waitChance } from '../lib/waitModel';
 import { WidgetCard } from './Embed';
+import { DOWNLOAD_MB } from './PhotoAppeal';
 
 interface Need {
   label: string;
@@ -62,8 +65,8 @@ const toListing = ({ years, months, mixed, needs, ...d }: Draft): Listing => ({
 });
 
 /** The one change to the listing the wait model expects to help most. */
-function forecast(d: Draft) {
-  const pet = toPet(toListing(d), '', NO_COLOURS);
+function forecast(d: Draft, look?: PetLook) {
+  const pet = { ...toPet(toListing(d), '', NO_COLOURS), look };
   const inHundred = (o?: Parameters<typeof waitChance>[1]) => Math.round(waitChance(pet, o) * 100);
   const now = inHundred();
   const best = [
@@ -98,11 +101,14 @@ interface AddPetProps {
   kept: boolean;
   /** Photos handed over from the picker, best first. */
   picked: string[];
+  /** What the photo model saw, by photo. */
+  looks: Record<string, PetLook>;
+  onLook: (photo: string, look: PetLook) => void;
   onSave: (pet: OwnPet) => void;
   onRemove: (id: string) => void;
 }
 
-export function AddPet({ own, kept, picked, onSave, onRemove }: AddPetProps) {
+export function AddPet({ own, kept, picked, looks, onLook, onSave, onRemove }: AddPetProps) {
   const [draft, setDraft] = useState(blank);
   const [photos, setPhotos] = useState<string[]>([]);
   const [lead, setLead] = useState(0);
@@ -112,6 +118,7 @@ export function AddPet({ own, kept, picked, onSave, onRemove }: AddPetProps) {
   /** Goes up each time the finished link should be brought into view. */
   const [shown, setShown] = useState(0);
   const [copied, setCopied] = useState<'yes' | 'failed' | null>(null);
+  const [reading, setReading] = useState<'busy' | 'failed' | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
 
@@ -126,6 +133,23 @@ export function AddPet({ own, kept, picked, onSave, onRemove }: AddPetProps) {
   useEffect(() => {
     if (picked.length) takePhotos(picked);
   }, [picked]);
+
+  const leadPhoto = photos[lead];
+  const latest = useRef(leadPhoto);
+  latest.current = leadPhoto;
+  async function readLead() {
+    setReading('busy');
+    try {
+      onLook(leadPhoto, (await readPhoto(leadPhoto)).look);
+      if (latest.current === leadPhoto) setReading(null);
+    } catch {
+      if (latest.current === leadPhoto) setReading('failed');
+    }
+  }
+  useEffect(() => {
+    setReading(null);
+    if (leadPhoto && !looks[leadPhoto] && photoModelReady()) void readLead();
+  }, [leadPhoto]);
 
   async function readFiles(files: File[]) {
     if (!files.length) return;
@@ -195,7 +219,7 @@ export function AddPet({ own, kept, picked, onSave, onRemove }: AddPetProps) {
   const editing = own.some((o) => o.listing.id === draft.id);
   const link = done ? `${window.location.origin}/#pet=${done.code}` : '';
   const hasAge = draft.years !== '' || draft.months !== '';
-  const outlook = hasAge && draft.story.trim() ? forecast(draft) : null;
+  const outlook = hasAge && draft.story.trim() ? forecast(draft, looks[leadPhoto]) : null;
   const total = draft.needs.reduce((s, n) => s + Number(n.amountRm) * Number(n.goal), 0);
   const ideas: Need[] = [
     { on: !draft.sterilized, label: 'Sterilising', amountRm: '25', goal: '6' },
@@ -445,6 +469,24 @@ export function AddPet({ own, kept, picked, onSave, onRemove }: AddPetProps) {
                 {outlook.best && (
                   <p>
                     {outlook.best.what}, it expects {outlook.best.then}. Your own result may not change that much.
+                  </p>
+                )}
+                {leadPhoto && !looks[leadPhoto] && (
+                  <div className="add-read">
+                    <button type="button" className="btn btn-line" disabled={reading === 'busy'} onClick={() => void readLead()}>
+                      {reading === 'busy' ? 'Reading the photo…' : reading === 'failed' ? 'Try the photo again' : 'Use the photo too'}
+                    </button>
+                    <p className="fine" role="status">
+                      {reading === 'failed'
+                        ? 'The photo model didn’t load. The forecast above still works without it.'
+                        : `Makes the forecast more accurate. Downloads about ${DOWNLOAD_MB} MB the first time, and the photo stays on your device.`}
+                    </p>
+                  </div>
+                )}
+                {looks[leadPhoto] && (
+                  <p className="fine">
+                    This includes what the photo shows. If another photo gives a lower number, that
+                    doesn’t mean it will find your pet a home sooner.
                   </p>
                 )}
                 <p className="fine">
