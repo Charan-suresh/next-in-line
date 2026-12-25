@@ -3,11 +3,11 @@ import { cutoutName } from '../lib/cutouts';
 import { Cutout } from './Cutout';
 
 const pets = [...SHELTER_PETS].sort((a, b) => a.daysWaiting - b.daysWaiting);
-const START = 30;
-const END = 245;
+const START = 48;
+const END = 232;
 const at = (days: number) => `${((days - START) / (END - START)) * 100}%`;
-/** Height of each pet in the queue, as a share of its width. */
-const TALL: Record<string, number> = { milo: 22, mochi: 20, kopi: 20, tehtarik: 25, nori: 25, shadow: 18 };
+/** Height of each pet, as a share of the queue’s width: as big as fits without touching a neighbour. */
+const TALL: Record<string, number> = { milo: 19, mochi: 17, kopi: 14.5, tehtarik: 18.5, nori: 18.5, shadow: 11.5 };
 
 /** The example rescues queueing on a real time axis; the ground changes colour at 100 days. */
 export function WaitingLine({ onSponsor }: { onSponsor: (petId: string) => void }) {
