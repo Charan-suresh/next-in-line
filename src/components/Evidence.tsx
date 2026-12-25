@@ -1,7 +1,11 @@
+import { useState } from 'react';
+import { Bot } from 'lucide-react';
 import weights from '../data/trainedWeights.json';
 import photo from '../data/photoModel.json';
 import twin from '../data/twinResults.json';
 import wait from '../data/waitResults.json';
+import { evaluateBotRisk } from '../lib/botGuard';
+import type { BotCheckResult } from '../types';
 
 const { botGuard: bot } = weights;
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -35,9 +39,42 @@ function Scale({ marks }: { marks: { label: string; auc: number; main?: boolean 
   );
 }
 
+/** Runs the game's own check on a scripted clicker: six picks, 110 ms apart, no pointer. */
+function BotDemo() {
+  const [result, setResult] = useState<BotCheckResult | null>(null);
+  const run = () =>
+    setResult(
+      evaluateBotRisk(
+        Array.from({ length: 6 }, (_, i) => ({
+          timestampMs: i * 110,
+          choice: i % 2 === 0 ? ('left' as const) : ('right' as const),
+          pointerMoved: false,
+        })),
+      ),
+    );
+  return (
+    <div className="bot-demo">
+      <button type="button" className="btn btn-blue" onClick={run}>
+        <Bot size={18} aria-hidden="true" /> Send a bot into the game
+      </button>
+      <p role="status">
+        {result && (
+          <>
+            <strong>
+              {result.sponsorEligible ? 'Let through' : 'Blocked'}, {Math.round(result.trustScore * 100)}% likely
+              human.
+            </strong>{' '}
+            {result.reasons.join('. ')}.
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
 export function Evidence() {
   return (
-    <section className="band pandan" id="evidence" tabIndex={-1} aria-labelledby="evidence-title">
+    <section className="band sky" id="evidence" tabIndex={-1} aria-labelledby="evidence-title">
       <header className="head">
         <h1 id="evidence-title">What the models can and can’t do</h1>
         <p>
@@ -53,7 +90,7 @@ export function Evidence() {
             </p>
             <p>
               <strong>{pct(twin.random.alike)}</strong> for a random pick, and {pct(twin.before.alike)} for
-              the average-colour matching we used before
+              matching by average colour
             </p>
           </div>
           <p>
@@ -69,7 +106,7 @@ export function Evidence() {
               { label: 'Photo read, every question answered', auc: wait.aucPhoto, main: true },
               { label: 'Photo not read yet', auc: wait.auc },
               { label: 'Photo read, optional questions skipped', auc: wait.aucPhotoSkipped },
-              { label: 'Our earlier model', auc: wait.aucBefore },
+              { label: 'Simpler first model', auc: wait.aucBefore },
             ]}
           />
           <p>
@@ -91,6 +128,7 @@ export function Evidence() {
             Tested only on {fmt(bot.syntheticSessions)} sessions we simulated, so expect a lower
             score against real bots. It looks at pace, rhythm, pattern and pointer movement.
           </p>
+          <BotDemo />
         </article>
         <article>
           <h3>How appealing is a photo? A&nbsp;rough guide.</h3>

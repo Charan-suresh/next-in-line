@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { Bot, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { SHELTER_PETS } from '../data/shelterPets';
+import { Cutout } from './Cutout';
 import { evaluateBotRisk } from '../lib/botGuard';
 import type { InteractionSample } from '../types';
 
@@ -104,19 +105,6 @@ export function WhoAmI({ meals, onMeals }: WhoAmIProps) {
     }
   }
 
-  function runBot() {
-    const base = Date.now();
-    setHeld(0);
-    setSamples(
-      Array.from({ length: 6 }, (_, i) => ({
-        timestampMs: base + i * 110,
-        choice: i % 2 === 0 ? 'left' : 'right',
-        pointerMoved: false,
-      })),
-    );
-    setMessage({ tone: 'stop', text: 'Six clicks, 110 ms apart. Blocked, and no meals counted.' });
-  }
-
   function reset() {
     setSamples([]);
     setMessage(null);
@@ -124,7 +112,7 @@ export function WhoAmI({ meals, onMeals }: WhoAmIProps) {
 
   return (
     <section
-      className="band peach"
+      className="band blush"
       id="play"
       aria-labelledby="play-title"
       onPointerMove={(e) => {
@@ -141,13 +129,13 @@ export function WhoAmI({ meals, onMeals }: WhoAmIProps) {
       <div className="play">
         <header>
           <h2 id="play-title">No pet? Guess who’s talking</h2>
-          <p>Each right answer counts one meal toward a sponsor’s total. Free to play.</p>
+          <p>Every right answer adds a meal, paid for by a sponsor. It’s free to play.</p>
         </header>
         <blockquote key={round}>{clue.clue}</blockquote>
         <div className="play-options">
           {options.map((p, i) => (
             <button key={p.id} type="button" onClick={() => guess(p.id, i)}>
-              <img src={p.photoUrl} alt="" width={512} height={512} />
+              <Cutout photoUrl={p.photoUrl} />
               <strong>{p.name}</strong>
             </button>
           ))}
@@ -160,27 +148,13 @@ export function WhoAmI({ meals, onMeals }: WhoAmIProps) {
             <strong>{meals}</strong> {meals === 1 ? 'meal' : 'meals'} counted
             {held > 0 && <span>, {held} on hold</span>}
           </p>
-          <div className="guard">
-            <p>
-              <strong>
-                {!judged
-                  ? `Bot check starts after ${NEEDED} answers`
-                  : blocked
-                    ? 'Bot check: blocked'
-                    : `Bot check: ${Math.round(check.trustScore * 100)}% likely human`}
-              </strong>
-              {judged && <span>{check.reasons.join('. ')}.</span>}
-            </p>
-            {blocked ? (
-              <button type="button" className="btn btn-ink" onClick={reset}>
-                <RotateCcw size={18} aria-hidden="true" /> Play as a human
-              </button>
-            ) : (
-              <button type="button" className="btn btn-ink" onClick={runBot}>
-                <Bot size={18} aria-hidden="true" /> Send in a bot
-              </button>
-            )}
-          </div>
+          {blocked ? (
+            <button type="button" className="btn btn-ink" onClick={reset}>
+              <RotateCcw size={18} aria-hidden="true" /> Start again
+            </button>
+          ) : (
+            <p className="fine">A bot check keeps the sponsor’s money for real players.</p>
+          )}
         </div>
       </div>
     </section>

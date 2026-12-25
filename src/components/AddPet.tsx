@@ -242,7 +242,7 @@ export function AddPet({ own, kept, picked, looks, onLook, onSave, onRemove }: A
     set('needs', draft.needs.map((n, j) => (j === i ? { ...n, ...change } : n)));
 
   return (
-    <section className="band pandan" id="add" aria-labelledby="add-title">
+    <section className="band sky" id="add" aria-labelledby="add-title">
       <header className="head">
         <h2 id="add-title">Then give your pet a page</h2>
         <p>
@@ -417,7 +417,7 @@ export function AddPet({ own, kept, picked, looks, onLook, onSave, onRemove }: A
           </fieldset>
 
           {error && <p className="error" role="alert">{error}</p>}
-          <button type="submit" className="btn btn-green btn-wide" disabled={busy}>
+          <button type="submit" className="btn btn-blue btn-wide" disabled={busy}>
             {busy ? 'Working…' : editing ? 'Update the page' : 'Make the page'}
           </button>
         </form>
@@ -428,7 +428,7 @@ export function AddPet({ own, kept, picked, looks, onLook, onSave, onRemove }: A
               <h3>{done.listing.name}’s page is ready</h3>
               <WidgetCard pet={done.pet} href={link} />
               <div className="actions">
-                <button type="button" className="btn btn-marigold" onClick={copy}>
+                <button type="button" className="btn btn-main" onClick={copy}>
                   {copied === 'yes' ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
                   {copied === 'yes' ? 'Copied' : 'Copy link'}
                 </button>

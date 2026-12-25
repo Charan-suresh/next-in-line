@@ -15,7 +15,7 @@ const PETS: ShelterPet[] = [
     gender: 'male',
     colorLabel: 'Warm Cinnamon',
     state: 'Selangor',
-    shelterName: 'Paws of Petaling (Demo)',
+    shelterName: 'Paws of Petaling',
     rescuerType: 'shelter',
     story:
       'Found outside a kopitiam in PJ after a heavy monsoon. Gentle, leash-trained, and patiently waiting for a quiet family.',
@@ -68,7 +68,7 @@ const PETS: ShelterPet[] = [
     gender: 'male',
     colorLabel: 'Ginger & Cream',
     state: 'Kuala Lumpur',
-    shelterName: 'Kak Lina Independent Rescue (Demo)',
+    shelterName: 'Kak Lina Independent Rescue',
     rescuerType: 'individual',
     story:
       'Rescued from a busy LRT parking lot. Loves chin scratches and afternoon naps on sunny tiles.',
@@ -121,7 +121,7 @@ const PETS: ShelterPet[] = [
     gender: 'male',
     colorLabel: 'Charcoal & Silver',
     state: 'Penang',
-    shelterName: 'Island Stray Haven (Demo)',
+    shelterName: 'Island Stray Haven',
     rescuerType: 'shelter',
     story:
       'Sweet seven-year-old gentleman who watches over the younger pups. His paw is healing, and a soft bed helps.',
@@ -174,7 +174,7 @@ const PETS: ShelterPet[] = [
     gender: 'female',
     colorLabel: 'White, Cream & Slate',
     state: 'Johor',
-    shelterName: 'Southern Whiskers Collective (Demo)',
+    shelterName: 'Southern Whiskers Collective',
     rescuerType: 'shelter',
     story:
       'Playful little explorer who greets volunteers at the door every morning. Almost fully vetted and ready to thrive.',
@@ -227,7 +227,7 @@ const PETS: ShelterPet[] = [
     gender: 'female',
     colorLabel: 'Caramel & White',
     state: 'Ipoh',
-    shelterName: 'Uncle Chong Street Rescue (Demo)',
+    shelterName: 'Uncle Chong Street Rescue',
     rescuerType: 'individual',
     story:
       'Rescued with a healing hind leg after a road bump. Still wags her tail nonstop and loves squeaky toys.',
@@ -280,7 +280,7 @@ const PETS: ShelterPet[] = [
     gender: 'female',
     colorLabel: 'Obsidian & White',
     state: 'Melaka',
-    shelterName: 'Heritage Cat Sanctuary (Demo)',
+    shelterName: 'Heritage Cat Sanctuary',
     rescuerType: 'shelter',
     story:
       'Calm, affectionate older cat who prefers curling beside a laptop. Needs dental care before finding her forever home.',

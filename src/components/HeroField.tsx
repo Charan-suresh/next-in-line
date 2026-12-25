@@ -4,34 +4,42 @@ import {
   columnState,
   columnsFor,
   LONG_WAIT_PETS,
-  portraitState,
   scatterState,
+  splitState,
   TOTAL_PETS,
 } from '../lib/petField';
 
 const VIEWS = ['wait', 'photos', 'rescuer'] as const;
 const fmt = (n: number) => n.toLocaleString('en-US');
 const pct = (n: number) => `${Math.round(n * 100)}%`;
+/** Matches the stylesheet: below this, the picture is pinned above the text. */
+const STACKED = 1000;
 
 const LABELS = [
-  'A dog drawn from thousands of marigold dots on a field of smaller green dots',
+  'One face made of two pets: a photo on the left, its twin in blue dots on the right',
   'Dots in columns by days from listing to adoption',
   'Dots in columns by number of photos on the listing',
   'Dots in columns by how many pets the same person listed',
 ];
 
-/** How far the page has scrolled through the steps: 0 is the dog, 1 to 3 the charts. */
+/** How far the page has scrolled through the steps: 0 is the face, 1 to 3 the charts. */
 function storyProgress(steps: HTMLElement) {
   const vh = window.innerHeight;
   // Phones pin the dots above the text, so a headline has arrived sooner.
-  const arrived = window.innerWidth <= 860 ? 0.72 : 0.5;
+  const arrived = window.innerWidth <= STACKED ? 0.72 : 0.5;
   return [...steps.children].reduce((sum, step) => {
     const { top } = step.firstElementChild!.getBoundingClientRect();
     return sum + Math.min(1, Math.max(0, (vh - top) / (vh * (1 - arrived))));
   }, 0);
 }
 
-export function HeroField({ stepsRef }: { stepsRef: RefObject<HTMLDivElement | null> }) {
+interface HeroFieldProps {
+  stepsRef: RefObject<HTMLDivElement | null>;
+  /** Pairs of cut-outs to draw, one after the other. */
+  pairs: readonly (readonly [string, string])[];
+}
+
+export function HeroField({ stepsRef, pairs }: HeroFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fieldRef = useRef<DotField | null>(null);
   /** The chart the dots have settled into, or null while they fly. */
@@ -43,17 +51,22 @@ export function HeroField({ stepsRef }: { stepsRef: RefObject<HTMLDivElement | n
     const still = prefersReducedMotion();
     let live = true;
     let raf = 0;
-    let leg = -1; // which pair of states is loaded; -1 is the opening scatter
+    let turn = 0;
+    let leg = -1; // which pair of states is loaded; -1 is the opening
     let states: DotState[] = [];
+    let go = '';
 
     const follow = () => {
       raf = 0;
       if (!states.length || !stepsRef.current?.offsetParent) return; // still loading, or on another page
       const p = storyProgress(stepsRef.current);
-      if (p === 0 && leg === -1) return; // leave the opening animation alone
       const next = Math.min(VIEWS.length - 1, Math.floor(p));
       let t = p - next;
       if (still) t = Math.round(t);
+      // The join between pink and blue, here and in the header, slides aside to make room for the charts.
+      const now = String(Math.min(1, next + t));
+      if (now !== go) document.documentElement.style.setProperty('--go', (go = now));
+      if (p === 0 && leg === -1) return; // leave the opening animation alone
       if (next !== leg) {
         field.setPair(states[next], states[next + 1], t);
         leg = next;
@@ -66,14 +79,22 @@ export function HeroField({ stepsRef }: { stepsRef: RefObject<HTMLDivElement | n
       raf ||= requestAnimationFrame(follow);
     };
 
-    portraitState()
-      .catch(() => columnState('wait')) // no dog, but the charts still work
-      .then((portrait) => {
+    Promise.all(pairs.map(([mine, twin]) => splitState(mine, twin)))
+      .catch(() => [columnState('wait')]) // no face, but the charts still work
+      .then((faces) => {
         if (!live) return;
-        states = [portrait, ...VIEWS.map(columnState)];
-        field.setPair(scatterState(portrait), portrait, 0);
-        field.play(2600);
+        states = [faces[0], ...VIEWS.map(columnState)];
+        field.setPair(scatterState(faces[0]), faces[0], 0);
+        field.play(2400);
         follow();
+        if (still || !faces[1]) return;
+        turn = window.setTimeout(() => {
+          if (leg > 0 || storyProgress(stepsRef.current!) > 0) return;
+          field.setPair(states[0], faces[1], 0);
+          field.play(2200);
+          states[0] = faces[1];
+          leg = -1;
+        }, 5600);
       });
     window.addEventListener('scroll', queue, { passive: true });
     window.addEventListener('resize', queue);
@@ -81,13 +102,14 @@ export function HeroField({ stepsRef }: { stepsRef: RefObject<HTMLDivElement | n
     shown.observe(stepsRef.current!);
     return () => {
       live = false;
+      window.clearTimeout(turn);
       cancelAnimationFrame(raf);
       window.removeEventListener('scroll', queue);
       window.removeEventListener('resize', queue);
       shown.disconnect();
       field.destroy();
     };
-  }, [stepsRef]);
+  }, [stepsRef, pairs]);
 
   const view = settled ? VIEWS[settled - 1] : null;
 
@@ -104,7 +126,7 @@ export function HeroField({ stepsRef }: { stepsRef: RefObject<HTMLDivElement | n
       >
         <canvas ref={canvasRef} role="img" aria-label={LABELS[settled ?? 0]} />
         {view && (
-          <ul className={`field-labels ${view === 'wait' ? '' : 'of-waiting'}`} key={view}>
+          <ul className="field-labels" key={view}>
             {columnsFor(view).map((c, _, all) => (
               <li key={c.label} style={{ width: `${100 / all.length}%` }}>
                 <strong style={{ bottom: `${(1 - c.top) * 100}%` }}>
@@ -119,14 +141,14 @@ export function HeroField({ stepsRef }: { stepsRef: RefObject<HTMLDivElement | n
           </ul>
         )}
       </div>
-      <figcaption>
+      <figcaption className={settled === 0 ? '' : 'is-key'}>
         {settled === 0 ? (
-          `Each dot is one pet from PetFinder.my’s adoption dataset, ${fmt(TOTAL_PETS)} in all. The ${fmt(LONG_WAIT_PETS)} that draw the dog were still listed after 100 days.`
+          `Each of the ${fmt(TOTAL_PETS)} dots is a pet once listed on PetFinder.my. The ${fmt(LONG_WAIT_PETS)} blue ones were still there after 100 days.`
         ) : (
-          <span className="field-key">
-            <i className="dot dot-marigold" /> still listed after 100 days
-            <i className="dot dot-home" /> adopted sooner
-          </span>
+          <>
+            <span><i className="dot dot-wait" />Still listed after 100 days</span>
+            <span><i className="dot dot-home" />Adopted sooner</span>
+          </>
         )}
       </figcaption>
     </figure>

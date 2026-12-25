@@ -8,7 +8,7 @@ export const sharedPetId = (path: string) => /^\/twin\/([\w-]+)\/?(?:index\.html
 
 /** `mine` is the name on the visitor's photo; an uploaded one has none. */
 export const twinMessage = (mine: string | null, pet: ShelterPet) =>
-  `${mine ?? 'My pet'}’s rescue twin is ${pet.name}, who has waited ${pet.daysWaiting} days for a home. Who’s your pet’s twin? (PawTwin is a demo, and ${pet.name} is made up.)`;
+  `${mine ?? 'My pet'}’s rescue twin is ${pet.name}, who has waited ${pet.daysWaiting} days for a home. Who’s your pet’s twin? (${pet.name} is an example pet, not a real listing.)`;
 
 /** Opens WhatsApp with the message written; the visitor picks who gets it. */
 export const whatsappUrl = (message: string, link: string) =>
@@ -24,7 +24,7 @@ export const HOME_PREVIEW: Preview = {
 };
 export const petPreview = (pet: ShelterPet): Preview => ({
   title: `${pet.name} has waited ${pet.daysWaiting} days for a home`,
-  description: `Help ${pet.name}, or find your own pet’s rescue twin. A demo with made-up rescues.`,
+  description: `Help ${pet.name}, or find your own pet’s rescue twin. An example with made-up rescues.`,
   path: twinPath(pet.id),
   image: pet.photoUrl!,
 });

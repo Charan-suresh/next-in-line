@@ -69,15 +69,15 @@ export function PetPage({ code }: { code: string }) {
       </header>
       <main>
         {pet === null && (
-          <section className="band pandan own-missing">
+          <section className="band sky own-missing">
             <h1>This link is incomplete</h1>
             <p>Part of it may have been cut off when it was sent. Ask the rescuer to send it again.</p>
-            <a className="btn btn-green" href="/">Meet other pets</a>
+            <a className="btn btn-blue" href="/">Meet other pets</a>
           </section>
         )}
         {pet && match && (
           <>
-            <section className="band pandan" aria-labelledby="own-title">
+            <section className="band sky" aria-labelledby="own-title">
               <div className="own">
                 <img src={pet.photoUrl} alt={pet.name} />
                 <div className="own-text">
@@ -92,7 +92,7 @@ export function PetPage({ code }: { code: string }) {
                     {health && ` ${health[0].toUpperCase()}${health.slice(1)}.`}
                   </p>
                   <div className="actions">
-                  <a className="btn btn-marigold" href="#help" onClick={(e) => {
+                  <a className="btn btn-main" href="#help" onClick={(e) => {
                     // The address holds the pet, so scroll without changing it.
                     e.preventDefault();
                     document.getElementById('help')?.scrollIntoView();

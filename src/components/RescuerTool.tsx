@@ -68,7 +68,7 @@ export function RescuerTool({ pets }: { pets: ShelterPet[] }) {
             ))}
           </div>
           <p className="hundred-key">
-            <span><i className="dot dot-marigold" /> still waiting</span>
+            <span><i className="dot dot-wait" /> still waiting</span>
             <span><i className="dot dot-home" /> home sooner</span>
             {fewer > 0 && <span><i className="dot dot-gain" /> fewer waiting with these changes</span>}
           </p>

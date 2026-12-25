@@ -59,7 +59,7 @@ export function EmbedSection({ own }: { own: OwnPet[] }) {
   }
 
   return (
-    <section className="band pandan" id="embed" aria-labelledby="embed-title">
+    <section className="band blush" id="embed" aria-labelledby="embed-title">
       <div className="embed">
         <div>
           <h2 id="embed-title">Put it on any listing</h2>
@@ -83,7 +83,7 @@ export function EmbedSection({ own }: { own: OwnPet[] }) {
           <pre>
             <code>{snippet}</code>
           </pre>
-          <button type="button" className="btn btn-green" onClick={copy}>
+          <button type="button" className="btn btn-blue" onClick={copy}>
             {copied === 'yes' ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
             {copied === 'yes' ? 'Copied' : copied === 'failed' ? 'Select the code to copy it' : 'Copy code'}
           </button>

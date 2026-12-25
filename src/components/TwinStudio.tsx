@@ -85,7 +85,7 @@ export function TwinStudio(props: TwinStudioProps) {
           <div className="picker">
             <button
               type="button"
-              className="btn btn-green"
+              className="btn btn-blue"
               onClick={props.onAddPhoto}
               disabled={loading}
             >
@@ -141,7 +141,7 @@ export function TwinStudio(props: TwinStudioProps) {
               <div className="actions">
                 <button
                   type="button"
-                  className="btn btn-marigold"
+                  className="btn btn-main"
                   onClick={() => props.onSponsor(pet.id)}
                 >
                   <Heart size={18} aria-hidden="true" /> Help {pet.name}

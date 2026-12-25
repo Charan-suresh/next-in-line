@@ -57,25 +57,25 @@ export function MonthlyGift({ pet, pledge, monthly, next }: MonthlyGiftProps) {
       {why ? (
         <div className="actions">
           {why === 'home' && next && (
-            <button type="button" className="btn btn-marigold" onClick={next.go}>
+            <button type="button" className="btn btn-main" onClick={next.go}>
               <Heart size={18} aria-hidden="true" /> Meet {next.name}, still waiting
             </button>
           )}
           <button type="button" className="btn btn-line" onClick={() => monthly.clear(pet.id)}>
-            Start the demo again
+            Start again from today
           </button>
         </div>
       ) : (
         <>
           <div className="demo-next">
             <p>
-              <strong>Demo: see what happens next</strong>
+              <strong>Try what happens next</strong>
             </p>
             <div className="actions">
               <button type="button" className="btn btn-line" onClick={() => monthly.skipMonth(pet.id)}>
                 Skip ahead a month
               </button>
-              <button type="button" className="btn btn-marigold" onClick={() => monthly.end(pet.id, 'home')}>
+              <button type="button" className="btn btn-main" onClick={() => monthly.end(pet.id, 'home')}>
                 {pet.name} finds a home
               </button>
             </div>
@@ -86,7 +86,7 @@ export function MonthlyGift({ pet, pledge, monthly, next }: MonthlyGiftProps) {
         </>
       )}
       <p className="fine">
-        No money moves. In a live version, giving would end when PetFinder.my marks {pet.name} as adopted.
+        Demo: no money moves. Once live, giving ends when PetFinder.my marks {pet.name} as adopted.
       </p>
     </>
   );
@@ -97,7 +97,7 @@ export function Staying({ monthly, pets, onOpen }: { monthly: Monthly; pets: She
   const kept = monthly.pledges.filter((p) => p.ended?.why !== 'stopped');
   if (!kept.length) return null;
   return (
-    <section className="band peach" id="staying" aria-labelledby="staying-title">
+    <section className="band blush" id="staying" aria-labelledby="staying-title">
       <h2 id="staying-title">You’re with them until they’re home</h2>
       <ul className="staying">
         {kept.map((p) => {

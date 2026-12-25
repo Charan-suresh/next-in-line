@@ -170,7 +170,7 @@ export function PhotoPicker({ onUse }: { onUse: (previews: string[]) => void }) 
 
   const choose = () => fileRef.current?.click();
   return (
-    <section className="band pine" id="rescuers" tabIndex={-1} aria-labelledby="picker-title">
+    <section className="band night" id="rescuers" tabIndex={-1} aria-labelledby="picker-title">
       <div
         className={`shots-tool ${dragging ? 'is-dragging' : ''}`}
         onDragOver={(e) => {
@@ -195,7 +195,7 @@ export function PhotoPicker({ onUse }: { onUse: (previews: string[]) => void }) 
           <div className="actions">
             <button
               type="button"
-              className="btn btn-marigold"
+              className="btn btn-main"
               onClick={choose}
               disabled={Boolean(reading) || (!isSample && shots.length >= MAX)}
             >
@@ -289,7 +289,7 @@ export function PhotoPicker({ onUse }: { onUse: (previews: string[]) => void }) 
             </button>
           )}
           {!reading && shots.length > 0 && (
-            <button type="button" className="btn btn-marigold" onClick={() => onUse(shown.map((s) => s.preview))}>
+            <button type="button" className="btn btn-main" onClick={() => onUse(shown.map((s) => s.preview))}>
               Make a page with {shots.length === 1 ? 'this photo' : 'these photos'}
             </button>
           )}

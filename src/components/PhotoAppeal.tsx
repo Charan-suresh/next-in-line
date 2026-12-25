@@ -111,7 +111,7 @@ export function PhotoAppeal({ photo, onLook, onBusy }: {
       </div>
       {(state.step === 'idle' || state.step === 'failed') && !asked && (
         <div className="appeal-ask">
-          <button type="button" className="btn btn-green" onClick={() => setAsked(true)}>
+          <button type="button" className="btn btn-blue" onClick={() => setAsked(true)}>
             {state.step === 'failed' ? 'Try again' : `Read ${photo.samplePetId ? `${photo.label}’s` : 'my'} photo`}
           </button>
           <p className="fine">

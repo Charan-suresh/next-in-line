@@ -107,7 +107,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
   }
 
   return (
-    <section className="band pine" id="help" aria-labelledby="help-title">
+    <section className="band night" id="help" aria-labelledby="help-title">
       <div className="pack">
         <div className="pack-pick">
           <div className="pack-pet">
@@ -120,7 +120,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
             </div>
           </div>
 
-          <div className="seg seg-on-pine how-often" role="group" aria-label="How often to give">
+          <div className="seg seg-on-night how-often" role="group" aria-label="How often to give">
             <button type="button" aria-pressed={!isMonthly} onClick={() => setMonthly(false)}>Give once</button>
             <button type="button" aria-pressed={isMonthly} onClick={() => setMonthly(true)}>Monthly until home</button>
           </div>
@@ -135,7 +135,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
               {!pledge && (
                 <div className="field-row">
                   <span id="each-label">Every month</span>
-                  <div className="seg seg-on-pine" role="group" aria-labelledby="each-label">
+                  <div className="seg seg-on-night" role="group" aria-labelledby="each-label">
                     {MONTHLY_AMOUNTS.map((n) => (
                       <button key={n} type="button" aria-pressed={each === n} onClick={() => setEach(n)}>{rm(n)}</button>
                     ))}
@@ -209,7 +209,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
             </label>
             <div className="field-row">
               <span id="rail-label">Pay with</span>
-              <div className="seg seg-on-pine" role="group" aria-labelledby="rail-label">
+              <div className="seg seg-on-night" role="group" aria-labelledby="rail-label">
                 <button
                   type="button"
                   aria-pressed={rail === 'stripe_my'}
@@ -237,7 +237,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
             tabIndex={-1}
             role="status"
           >
-            <h3>{isMonthly ? 'Each month' : paid ? `Thank you from ${pet.name}` : 'Your receipt'}</h3>
+            <h3>{isMonthly ? 'Each month' : paid ? `Thank you from ${pet.name}` : 'Your gift'}</h3>
             <table>
               <tbody>
                 {receipt.lines.map((l) => (
@@ -272,7 +272,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
           ) : (
             <button
               type="button"
-              className="btn btn-marigold btn-wide"
+              className="btn btn-main btn-wide"
               disabled={receipt.total <= 0}
               onClick={pay}
             >
@@ -280,7 +280,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
               {isMonthly ? `Give ${rm(each)} a month` : draftTotal > 0 ? `Pay ${rm(draftTotal)}` : 'Choose something to pay for'}
             </button>
           )}
-          <p className="fine">Demo checkout. No card is charged and no money moves.</p>
+          <p className="fine">Demo checkout: no card is charged.</p>
           </>}
           {done && sharable && <WhatsAppTwin mine={mine} pet={pet} />}
         </div>
@@ -299,7 +299,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
                 {canShareCard() && (
                   <button
                     type="button"
-                    className="btn btn-marigold"
+                    className="btn btn-main"
                     onClick={() =>
                       cardRef.current &&
                       void shareCard(cardRef.current, pet.name, sharable ? `${twinMessage(mine, pet)}\n${window.location.origin}${twinPath(pet.id)}` : `${mine ?? 'My pet'} & ${pet.name}`)
@@ -310,7 +310,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
                 )}
                 <button
                   type="button"
-                  className={`btn ${canShareCard() ? 'btn-line' : 'btn-marigold'}`}
+                  className={`btn ${canShareCard() ? 'btn-line' : 'btn-main'}`}
                   onClick={() => cardRef.current && downloadCard(cardRef.current, pet.name)}
                 >
                   <Download size={18} aria-hidden="true" /> Download card

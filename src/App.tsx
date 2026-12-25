@@ -5,6 +5,7 @@ import { rankTwins } from './lib/scoring';
 import { readPhoto } from './lib/photoModel';
 import type { PetLook } from './lib/twinModel';
 import { type AnalyzedPetPhoto, analyzeUploadedFile, SAMPLE_PHOTOS } from './lib/imageBrowser';
+import { Cutout } from './components/Cutout';
 import { DayCount } from './components/DayCount';
 import { Hero } from './components/Hero';
 import { TwinStudio } from './components/TwinStudio';
@@ -228,7 +229,7 @@ export default function App() {
           <PawPrint size={24} aria-hidden="true" /> PawTwin
         </a>
         <SiteMenu links={NAV} here={PART_OF[here] ?? here} />
-        <button type="button" className="btn btn-marigold" onClick={() => help(helping.pet.id)}>
+        <button type="button" className="btn btn-main" onClick={() => help(helping.pet.id)}>
           {given > 0 ? `RM ${given} given` : `Help ${helping.pet.name}`}
         </button>
       </header>
@@ -288,24 +289,18 @@ export default function App() {
         />
         <WaitingLine onSponsor={help} />
         <WhoAmI meals={meals} onMeals={addMeals} />
-        <section className="band paper" aria-label="More from PawTwin">
-          <ul className="doors">
-            <li>
-              <a href="#rescuers">
-                <strong>For rescuers</strong>
-                <span>Pick your pet’s best photo, then make a page people can give through.</span>
-                <ArrowRight size={26} aria-hidden="true" />
-              </a>
-            </li>
-            <li>
-              <a href="#evidence">
-                <strong>Evidence and costs</strong>
-                <span>How well the models work, and how much could reach rescuers.</span>
-                <ArrowRight size={26} aria-hidden="true" />
-              </a>
-            </li>
-          </ul>
-        </section>
+        <nav className="doors" aria-label="More from PawTwin">
+          <a href="#rescuers">
+            <strong>For rescuers</strong>
+            <span>Pick your pet’s best photo, then make a page people can give through.</span>
+            <ArrowRight size={34} aria-hidden="true" />
+          </a>
+          <a href="#evidence">
+            <strong>Evidence and costs</strong>
+            <span>How well the models work, and how much could reach rescuers.</span>
+            <ArrowRight size={34} aria-hidden="true" />
+          </a>
+        </nav>
         </div>
         {seen.has('rescuers') && <div className="page" hidden={page !== 'rescuers'}>
         <PhotoPicker
@@ -331,25 +326,29 @@ export default function App() {
           <Economics />
         </div>}
       </main>
-      <footer className="band pine foot">
-        <div className="foot-call">
+      <footer>
+        <div className="band sky foot">
           <div>
             <h2>
               Shadow is on day <DayCount days={SHADOW.daysWaiting} />
             </h2>
-            <button type="button" className="btn btn-marigold" onClick={() => help(SHADOW.id)}>
+            <button type="button" className="btn btn-main" onClick={() => help(SHADOW.id)}>
               Help Shadow
             </button>
           </div>
-          <img src={SHADOW.photoUrl} alt="Shadow, an older dark-coated dog" loading="lazy" width={512} height={512} />
+          <Cutout photoUrl={SHADOW.photoUrl} alt="Shadow, an older dark-coated dog, lying down" />
         </div>
-        <p className="fine">
-          PawTwin is a prototype for the PetFinder.my AI Fur Good hackathon. The six rescues,
-          payments and sponsors are made up, and the pet portraits are AI-generated. Pets you add are
-          kept on this device and in the links you share, not on a server. The dots and
-          the models come from PetFinder.my’s published competition datasets. Nothing is collected
-          from the live PetFinder.my site.
-        </p>
+        <div className="band foot-note">
+          <p>
+            This is a working demonstration, built for the PetFinder.my AI Fur Good challenge. The
+            six rescues, their rescuers and the sponsor are made up, their portraits are AI-generated,
+            and no payment is taken.
+          </p>
+          <p>
+            Pets you add stay on this device and in the links you share. The dots and the models come
+            from datasets PetFinder.my published on Kaggle. Nothing is collected from the live site.
+          </p>
+        </div>
       </footer>
     </>
   );

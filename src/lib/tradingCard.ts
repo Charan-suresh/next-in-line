@@ -4,20 +4,20 @@ import type { AnalyzedPetPhoto } from './imageBrowser';
 
 const W = 1080;
 const H = 1350;
-const PINE = '#0f3d33';
-const MARIGOLD = '#ffb62e';
-const PANDAN = '#dfeedd';
-const INK = '#12322a';
+const BLUSH = '#ffb0c4';
+const SKY = '#a9ccff';
+const BLUE = '#2b3ad2';
+const INK = '#1b1033';
 
-function fitText(ctx: CanvasRenderingContext2D, text: string, max: number, size: number, font: string) {
+function fitText(ctx: CanvasRenderingContext2D, text: string, max: number, size: number, font: string, weight: number) {
   let s = size;
   do {
-    ctx.font = `${s}px ${font}`;
+    ctx.font = `${weight} ${s}px ${font}`;
     s -= 2;
   } while (ctx.measureText(text).width > max && s > 18);
 }
 
-/** Draws the collector card: your pet and its rescue twin, side by side. */
+/** Draws the twin card: home on the pink half, still waiting on the blue. */
 export async function renderTradingCard(
   canvas: HTMLCanvasElement,
   photo: AnalyzedPetPhoto,
@@ -27,58 +27,43 @@ export async function renderTradingCard(
   const [mine, twin] = await Promise.all([
     loadImage(photo.previewUrl),
     loadImage(match.pet.photoUrl ?? photo.previewUrl),
-    document.fonts.load('80px "Bagel Fat One"'),
+    document.fonts.load('900 80px "Anybody"'),
     document.fonts.load('600 32px "Instrument Sans"'),
   ]);
-  const display = '"Bagel Fat One", system-ui, sans-serif';
+  const display = '"Anybody", Impact, system-ui, sans-serif';
   const body = '"Instrument Sans", system-ui, sans-serif';
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  ctx.fillStyle = PINE;
-  ctx.fillRect(0, 0, W, H);
-  drawCover(ctx, mine, 48, 48, 486, 720);
-  drawCover(ctx, twin, 546, 48, 486, 720);
+  const half = W / 2;
+  const pad = 44;
+  const room = half - pad * 2;
+  const sides = [
+    { x: 0, ground: BLUSH, img: mine, name: photo.label, about: 'has a home' },
+    { x: half, ground: SKY, img: twin, name: match.pet.name, about: `waiting, day ${match.pet.daysWaiting}` },
+  ];
+  for (const s of sides) {
+    ctx.fillStyle = s.ground;
+    ctx.fillRect(s.x, 0, half, H);
+    drawCover(ctx, s.img, s.x, 0, half, 800);
+    ctx.fillStyle = INK;
+    fitText(ctx, s.name, room, 116, display, 900);
+    ctx.fillText(s.name, s.x + pad, 936);
+    fitText(ctx, s.about, room, 46, body, 600);
+    ctx.fillText(s.about, s.x + pad, 1004);
+  }
 
-  ctx.fillStyle = MARIGOLD;
-  ctx.beginPath();
-  ctx.arc(540, 768, 92, 0, 7);
-  ctx.fill();
-  ctx.fillStyle = INK;
-  ctx.textAlign = 'center';
-  ctx.font = `58px ${display}`;
-  ctx.fillText('twins', 540, 786);
-
-  ctx.textAlign = 'left';
+  ctx.fillStyle = BLUE;
+  ctx.fillRect(0, 1072, W, H - 1072);
   ctx.fillStyle = '#ffffff';
-  const title = `${photo.label} & ${match.pet.name}`;
-  fitText(ctx, title, W - 96, 104, display);
-  ctx.fillText(title, 48, 970);
-
-  ctx.fillStyle = PANDAN;
-  const about = `${match.pet.name} has waited ${match.pet.daysWaiting} days in ${match.pet.state}`;
-  fitText(ctx, about, W - 96, 40, body);
-  ctx.fillText(about, 48, 1034);
-
-  ctx.setLineDash([14, 14]);
-  ctx.strokeStyle = PANDAN;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(48, 1096);
-  ctx.lineTo(W - 48, 1096);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.fillStyle = MARIGOLD;
-  fitText(ctx, note, W - 96, 46, `${body}`);
-  ctx.fillText(note, 48, 1176);
-  ctx.fillStyle = PANDAN;
-  ctx.font = `28px ${body}`;
+  fitText(ctx, note, W - pad * 2, 58, display, 900);
+  ctx.fillText(note, pad, 1180);
+  ctx.font = `500 30px ${body}`;
   ctx.fillText(match.pet.id.startsWith('own-')
-      ? 'PawTwin demo card. Payment simulated.'
-      : 'PawTwin demo card. Payment simulated, rescue profile synthetic.', 48, 1290);
+      ? 'PawTwin demonstration. No payment was taken.'
+      : 'PawTwin demonstration. Example rescue, no payment taken.', pad, 1290);
 }
 
 const fileName = (petName: string) => `pawtwin-${petName.toLowerCase().replace(/\s+/g, '-')}.png`;
