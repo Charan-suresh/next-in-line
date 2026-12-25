@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, PawPrint } from 'lucide-react';
 import { SHELTER_PETS } from '../data/shelterPets';
 import type { ShelterPet } from '../types';
 import { rm } from '../lib/money';
 import type { OwnPet } from '../lib/saved';
+import { TWIN_WIDGET } from './TwinWidget';
 
 /** The small card itself, for demo pets and rescuers' own. */
 export function WidgetCard({ pet, href }: { pet: ShelterPet; href: string }) {
@@ -43,10 +44,13 @@ export function EmbedSection({ own }: { own: OwnPet[] }) {
     ...SHELTER_PETS.map((pet) => ({ pet, path: `/?embed=${pet.id}` })),
   ];
   const [petId, setPetId] = useState('');
-  const { pet: shown, path } = cards.find((c) => c.pet.id === petId) ?? cards[0];
+  // The twin finder unless one pet is picked.
+  const card = cards.find((c) => c.pet.id === petId);
+  const path = card?.path ?? '/?embed=twin';
+  const { width, height } = card ? { width: 340, height: 132 } : TWIN_WIDGET;
   const [copied, setCopied] = useState<'yes' | 'failed' | null>(null);
   const src = `${window.location.origin}${path}`;
-  const snippet = `<iframe src="${src}" width="340" height="132" style="border:0" title="Help this pet"></iframe>`;
+  const snippet = `<iframe src="${src}" width="${width}" height="${height}" style="border:0;max-width:100%" title="${card ? 'Help this pet' : 'Find your pet’s rescue twin'}"></iframe>`;
 
   async function copy() {
     try {
@@ -62,14 +66,21 @@ export function EmbedSection({ own }: { own: OwnPet[] }) {
     <section className="band blush" id="embed" aria-labelledby="embed-title">
       <div className="embed">
         <div>
-          <h2 id="embed-title">Put it on any listing</h2>
-          <p>One line of HTML adds this to a PetFinder.my page or a shelter’s own site.</p>
-          <div className="thumbs" role="group" aria-label="Pet to show">
+          <h2 id="embed-title">Put it on any site</h2>
+          <p>
+            One line of HTML adds the twin finder to PetFinder.my or a shelter’s own site. It matches
+            the example rescues for now. You can also show a single pet.
+          </p>
+          <div className="thumbs" role="group" aria-label="What to show">
+            <button type="button" aria-pressed={!card} onClick={() => setPetId('')}>
+              <i className="thumb-icon"><PawPrint size={20} aria-hidden="true" /></i>
+              Twin finder
+            </button>
             {cards.map(({ pet: p }) => (
               <button
                 key={p.id}
                 type="button"
-                aria-pressed={p === shown}
+                aria-pressed={p === card?.pet}
                 onClick={() => setPetId(p.id)}
               >
                 <img src={p.photoUrl} alt="" width={40} height={40} />
@@ -79,7 +90,7 @@ export function EmbedSection({ own }: { own: OwnPet[] }) {
           </div>
         </div>
         <div className="embed-out">
-          <iframe key={path} src={path} title="Widget preview" width={340} height={132} />
+          <iframe key={path} src={path} title="Widget preview" width={width} height={height} />
           <pre>
             <code>{snippet}</code>
           </pre>

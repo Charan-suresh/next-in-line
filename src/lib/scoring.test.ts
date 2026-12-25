@@ -79,6 +79,17 @@ describe('rankTwins', () => {
   });
 });
 
+describe('twins by what the photo model sees', () => {
+  const kopi = SHELTER_PETS.find((p) => p.name === 'Kopi')!;
+  const others = SHELTER_PETS.filter((p) => p !== kopi);
+  const first = (pets: typeof others) => rankTwins(kopi, 'all', pets)[0].pet.name;
+
+  it('lets the photo decide among a few pets, and long waits count among many', () => {
+    expect(first(others)).toBe('Teh Tarik');
+    expect(first(Array.from({ length: 10 }, () => others).flat())).toBe('Shadow');
+  });
+});
+
 describe('colour matching, before the photo model has run', () => {
   const byName = (name: string) => SHELTER_PETS.find((p) => p.name === name)!;
   const twinOf = (name: string) =>

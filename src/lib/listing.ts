@@ -137,7 +137,6 @@ export function toPet(l: Listing, photoUrl: string, features: ColorFeatureVector
       id: `need${i + 1}`,
       label: n.label,
       amountRm: n.amountRm,
-      amountUsd: Number((n.amountRm / 4.45).toFixed(2)),
       fundedCount: 0,
       goalCount: n.goal,
     })),

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { EmbedWidget } from './components/Embed';
 import { OwnWidget, PetPage } from './components/PetPage';
+import { TwinWidget } from './components/TwinWidget';
 import './index.css';
 
 const embedId = new URLSearchParams(window.location.search).get('embed');
@@ -17,7 +18,13 @@ window.addEventListener('hashchange', () => {
 });
 
 const view = embedId ? (
-  code === null ? <EmbedWidget petId={embedId} /> : <OwnWidget code={code} />
+  embedId === 'twin' ? (
+    <TwinWidget />
+  ) : code === null ? (
+    <EmbedWidget petId={embedId} />
+  ) : (
+    <OwnWidget code={code} />
+  )
 ) : code === null ? (
   <App />
 ) : (

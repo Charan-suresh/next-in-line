@@ -18,7 +18,7 @@ type State =
   | { step: 'done'; third: number }
   | { step: 'spoiled'; fault: string };
 
-function wantsLessData() {
+export function wantsLessData() {
   const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
   return connection?.saveData === true;
 }

@@ -54,9 +54,9 @@ const PETS: ShelterPet[] = [
     avatarCoat: '#b45309',
     photoUrl: '/pets/kopi.jpg',
     milestones: [
-      { id: 'food', label: '1 Week of Kibble', amountRm: 10, amountUsd: 2.25, fundedCount: 4, goalCount: 6 },
-      { id: 'neuter', label: 'Sterilization Fund', amountRm: 25, amountUsd: 5.5, fundedCount: 2, goalCount: 6 },
-      { id: 'vet', label: 'Annual Booster Check', amountRm: 15, amountUsd: 3.5, fundedCount: 1, goalCount: 4 },
+      { id: 'food', label: '1 Week of Kibble', amountRm: 10, fundedCount: 4, goalCount: 6 },
+      { id: 'neuter', label: 'Sterilization Fund', amountRm: 25, fundedCount: 2, goalCount: 6 },
+      { id: 'vet', label: 'Annual Booster Check', amountRm: 15, fundedCount: 1, goalCount: 4 },
     ],
   },
   {
@@ -107,9 +107,9 @@ const PETS: ShelterPet[] = [
     avatarCoat: '#f59e0b',
     photoUrl: '/pets/milo.jpg',
     milestones: [
-      { id: 'food', label: '7 Days Wet Food', amountRm: 10, amountUsd: 2.25, fundedCount: 3, goalCount: 5 },
-      { id: 'litter', label: 'Clean Litter Supply', amountRm: 12, amountUsd: 2.75, fundedCount: 2, goalCount: 4 },
-      { id: 'vet', label: 'Deworm & Ear Care', amountRm: 18, amountUsd: 4.0, fundedCount: 1, goalCount: 3 },
+      { id: 'food', label: '7 Days Wet Food', amountRm: 10, fundedCount: 3, goalCount: 5 },
+      { id: 'litter', label: 'Clean Litter Supply', amountRm: 12, fundedCount: 2, goalCount: 4 },
+      { id: 'vet', label: 'Deworm & Ear Care', amountRm: 18, fundedCount: 1, goalCount: 3 },
     ],
   },
   {
@@ -160,9 +160,9 @@ const PETS: ShelterPet[] = [
     avatarCoat: '#334155',
     photoUrl: '/pets/shadow.jpg',
     milestones: [
-      { id: 'food', label: 'Senior Joint Diet', amountRm: 15, amountUsd: 3.5, fundedCount: 2, goalCount: 8 },
-      { id: 'meds', label: 'Paw & Joint Rehab', amountRm: 30, amountUsd: 6.75, fundedCount: 1, goalCount: 5 },
-      { id: 'vet', label: 'Blood Panel Check', amountRm: 25, amountUsd: 5.5, fundedCount: 0, goalCount: 4 },
+      { id: 'food', label: 'Senior Joint Diet', amountRm: 15, fundedCount: 2, goalCount: 8 },
+      { id: 'meds', label: 'Paw & Joint Rehab', amountRm: 30, fundedCount: 1, goalCount: 5 },
+      { id: 'vet', label: 'Blood Panel Check', amountRm: 25, fundedCount: 0, goalCount: 4 },
     ],
   },
   {
@@ -213,9 +213,9 @@ const PETS: ShelterPet[] = [
     avatarCoat: '#e7e5e4',
     photoUrl: '/pets/mochi.jpg',
     milestones: [
-      { id: 'food', label: '1 Week Kitten/Junior Food', amountRm: 10, amountUsd: 2.25, fundedCount: 5, goalCount: 6 },
-      { id: 'spay', label: 'Spay Surgery Share', amountRm: 25, amountUsd: 5.5, fundedCount: 2, goalCount: 5 },
-      { id: 'deworm', label: 'Deworming Dose', amountRm: 8, amountUsd: 1.8, fundedCount: 2, goalCount: 3 },
+      { id: 'food', label: '1 Week Kitten/Junior Food', amountRm: 10, fundedCount: 5, goalCount: 6 },
+      { id: 'spay', label: 'Spay Surgery Share', amountRm: 25, fundedCount: 2, goalCount: 5 },
+      { id: 'deworm', label: 'Deworming Dose', amountRm: 8, fundedCount: 2, goalCount: 3 },
     ],
   },
   {
@@ -266,9 +266,9 @@ const PETS: ShelterPet[] = [
     avatarCoat: '#d6a273',
     photoUrl: '/pets/tehtarik.jpg',
     milestones: [
-      { id: 'food', label: 'Recovery Nutrition Pack', amountRm: 12, amountUsd: 2.75, fundedCount: 2, goalCount: 6 },
-      { id: 'vax', label: 'First Vaccination Set', amountRm: 20, amountUsd: 4.5, fundedCount: 1, goalCount: 4 },
-      { id: 'physio', label: 'Leg Follow-Up Visit', amountRm: 30, amountUsd: 6.75, fundedCount: 1, goalCount: 4 },
+      { id: 'food', label: 'Recovery Nutrition Pack', amountRm: 12, fundedCount: 2, goalCount: 6 },
+      { id: 'vax', label: 'First Vaccination Set', amountRm: 20, fundedCount: 1, goalCount: 4 },
+      { id: 'physio', label: 'Leg Follow-Up Visit', amountRm: 30, fundedCount: 1, goalCount: 4 },
     ],
   },
   {
@@ -319,9 +319,9 @@ const PETS: ShelterPet[] = [
     avatarCoat: '#1f2937',
     photoUrl: '/pets/nori.jpg',
     milestones: [
-      { id: 'dental', label: 'Gentle Dental Care', amountRm: 35, amountUsd: 7.75, fundedCount: 1, goalCount: 6 },
-      { id: 'food', label: 'Soft Food Weekly Pack', amountRm: 12, amountUsd: 2.75, fundedCount: 3, goalCount: 6 },
-      { id: 'vet', label: 'Senior Wellness Check', amountRm: 20, amountUsd: 4.5, fundedCount: 1, goalCount: 3 },
+      { id: 'dental', label: 'Gentle Dental Care', amountRm: 35, fundedCount: 1, goalCount: 6 },
+      { id: 'food', label: 'Soft Food Weekly Pack', amountRm: 12, fundedCount: 3, goalCount: 6 },
+      { id: 'vet', label: 'Senior Wellness Check', amountRm: 20, fundedCount: 1, goalCount: 3 },
     ],
   },
 ];

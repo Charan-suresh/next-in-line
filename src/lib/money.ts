@@ -2,12 +2,13 @@ import type { FundingMilestone, ShelterPet } from '../types';
 
 export type PaymentRail = 'stripe_my' | 'duitnow_qr';
 
-export const MYR_PER_USD = 4.45;
+/** Mid-December 2026. */
+export const MYR_PER_USD = 4.18;
 export const CARD_PRICE_RM = 9;
 
 export const rm = (n: number) => `RM ${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
-/** Stripe Malaysia domestic cards and FPX: 3% + RM 1. DuitNow QR: 0.5%. */
+/** Stripe Malaysia domestic cards and FPX: 3% + RM 1. DuitNow QR: 0.5%, Touch 'n Go's merchant rate from January 2027. */
 export function gatewayFeeRm(amountRm: number, rail: PaymentRail): number {
   if (amountRm <= 0) return 0;
   const fee = rail === 'duitnow_qr' ? amountRm * 0.005 : amountRm * 0.03 + 1;

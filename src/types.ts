@@ -32,7 +32,6 @@ export interface FundingMilestone {
   id: string;
   label: string;
   amountRm: number;
-  amountUsd: number;
   fundedCount: number;
   goalCount: number;
 }

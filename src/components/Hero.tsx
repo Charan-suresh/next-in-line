@@ -82,8 +82,9 @@ export function Hero({ onAddPhoto, shared, onHelp }: HeroProps) {
             With no photo, <em>{pct(photos[0].longShare)}</em> waited that long
           </h2>
           <p>
-            With seven or more photos, {pct(last(photos).longShare)} did. Photos may not be the only
-            cause, but they are the easiest thing to fix.
+            With seven or more photos, {pct(last(photos).longShare)} did. That doesn’t
+            prove photos are the cause: between pets from the same rescuer, extra photos made no
+            clear difference.
           </p>
         </div>
         <div className="step">

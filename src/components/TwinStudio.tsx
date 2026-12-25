@@ -184,7 +184,7 @@ export function TwinStudio(props: TwinStudioProps) {
             </div>
             <p className="fine">
               {props.look
-                ? 'Ranked by what the photo model sees, then nudged toward pets likely to wait longest.'
+                ? 'Ranked by what the photo model sees. With 50 or more pets, those likely to wait longest would also move up.'
                 : props.checking
                   ? 'Matched by photo colour for now. A closer twin may appear once your photo has been read.'
                   : 'Matched by photo colour only. Read the photo below to find a closer twin.'}

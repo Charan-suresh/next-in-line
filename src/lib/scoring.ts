@@ -226,6 +226,9 @@ export interface Seen {
   look?: PetLook | null;
 }
 
+/** The push toward long waits was tested on line-ups of 50. In a smaller one it can outvote the photo. */
+const ENOUGH_TO_PUSH = 50;
+
 /**
  * Every pet of that species (or all of them), closest twin first. Until the photo
  * model has read both photos, pets are compared by average colour instead.
@@ -234,12 +237,13 @@ export function rankTwins(mine: Seen, species: Species | 'all', pets: ShelterPet
   const pool = pets.filter((p) => species === 'all' || p.species === species);
   const look = mine.look;
   const byLook = Boolean(look) && pool.every((p) => p.look);
+  const push = pool.length >= ENOUGH_TO_PUSH ? pair.waitWeight : 0;
   return (pool.length ? pool : pets)
     .map((pet) => ({
       pet,
       score:
         byLook && look && pet.look
-          ? lookScore(look, pet.look) + pair.waitWeight * waitChance(pet)
+          ? lookScore(look, pet.look) + push * waitChance(pet)
           : colourSimilarity(mine.features, pet.features),
     }))
     .sort((a, b) => b.score - a.score);
