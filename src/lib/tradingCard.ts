@@ -81,9 +81,24 @@ export async function renderTradingCard(
       : 'PawTwin demo card. Payment simulated, rescue profile synthetic.', 48, 1290);
 }
 
+const fileName = (petName: string) => `pawtwin-${petName.toLowerCase().replace(/\s+/g, '-')}.png`;
+
 export function downloadCard(canvas: HTMLCanvasElement, petName: string) {
   const link = document.createElement('a');
-  link.download = `pawtwin-${petName.toLowerCase().replace(/\s+/g, '-')}.png`;
+  link.download = fileName(petName);
   link.href = canvas.toDataURL('image/png');
   link.click();
+}
+
+/** Phones can hand the picture straight to WhatsApp and others; most computers can't. */
+export const canShareCard = () =>
+  Boolean(navigator.canShare?.({ files: [new File([''], 'card.png', { type: 'image/png' })] }));
+
+export async function shareCard(canvas: HTMLCanvasElement, petName: string, text: string) {
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+  if (!blob) return;
+  const files = [new File([blob], fileName(petName), { type: 'image/png' })];
+  await navigator.share({ files, text }).catch((e: Error) => {
+    if (e.name !== 'AbortError') downloadCard(canvas, petName);
+  });
 }

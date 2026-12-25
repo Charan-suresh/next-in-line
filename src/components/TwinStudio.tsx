@@ -5,6 +5,7 @@ import { type AnalyzedPetPhoto, SAMPLE_PHOTOS } from '../lib/imageBrowser';
 import { waitChance } from '../lib/waitModel';
 import { type PetLook, sees } from '../lib/twinModel';
 import { PhotoAppeal } from './PhotoAppeal';
+import { WhatsAppTwin } from './ShareButton';
 import { TwinMorph } from './TwinMorph';
 
 interface TwinStudioProps {
@@ -137,13 +138,18 @@ export function TwinStudio(props: TwinStudioProps) {
                   <dd>{Math.round(waitChance(pet) * 100)}%</dd>
                 </div>
               </dl>
-              <button
-                type="button"
-                className="btn btn-marigold"
-                onClick={() => props.onSponsor(pet.id)}
-              >
-                <Heart size={18} aria-hidden="true" /> Help {pet.name}
-              </button>
+              <div className="actions">
+                <button
+                  type="button"
+                  className="btn btn-marigold"
+                  onClick={() => props.onSponsor(pet.id)}
+                >
+                  <Heart size={18} aria-hidden="true" /> Help {pet.name}
+                </button>
+                {!pet.id.startsWith('own-') && (
+                  <WhatsAppTwin mine={photo.samplePetId ? photo.label : null} pet={pet} />
+                )}
+              </div>
             </div>
           </article>
 

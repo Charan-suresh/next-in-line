@@ -137,8 +137,8 @@ export function Economics() {
           DuitNow at 0.5%. Hosting is about US${HOSTING_USD.toFixed(2)} a month at RM {MYR_PER_USD} to the
           dollar. Most of that is everyone downloading the {DOWNLOAD_MB} MB photo model at an
           assumed US${TRAFFIC_USD_PER_GB} per GB, and some hosts don’t charge for traffic. The
-          models run in the visitor’s browser, so there is no AI server to pay for. Money from meal sponsors would be extra
-          and isn’t counted.
+          models run in the visitor’s browser, so there is no AI server to pay for. Money from meal sponsors and
+          monthly gifts would be extra and isn’t counted. Repeat billing adds 0.7% to the card fee.
         </p>
       </div>
     </section>

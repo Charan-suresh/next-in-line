@@ -19,7 +19,9 @@ import { Economics } from './components/Economics';
 import { EmbedSection } from './components/Embed';
 import { SiteMenu } from './components/SiteMenu';
 import { type Page, pageOf, TITLES } from './lib/pages';
-import { useGifts, useOwnPets } from './lib/saved';
+import { useGifts, useMonthly, useOwnPets } from './lib/saved';
+import { sharedPetId } from './lib/share';
+import { Staying } from './components/MonthlyGift';
 import type { Species } from './types';
 
 /** Sections on another page are reached through the address, so Back works. */
@@ -42,6 +44,7 @@ const NAV = [
 /** Sections without their own link light up their neighbour's. */
 const PART_OF: Record<string, string> = {
   help: 'twin',
+  staying: 'twin',
   add: 'rescuers',
   listing: 'rescuers',
   embed: 'rescuers',
@@ -106,14 +109,18 @@ function usePage() {
   return { page, seen: seen.current };
 }
 
-/** `/?pet=<id>` comes from the embed widget and opens straight on that pet. */
+/** `/?pet=<id>` comes from the embed widget, `/twin/<id>/` from a friend. */
 function linkedPet(): string {
-  const id = new URLSearchParams(window.location.search).get('pet');
+  const id = new URLSearchParams(window.location.search).get('pet') ?? sharedPetId(window.location.pathname);
   return SHELTER_PETS.some((p) => p.id === id) ? id! : '';
 }
 
+const SHARED = SHELTER_PETS.find((p) => p.id === sharedPetId(window.location.pathname));
+
 export default function App() {
   const { funded, raised, meals, give, addMeals } = useGifts();
+  const monthly = useMonthly();
+  const given = raised + monthly.total;
   const { own, kept, save, remove } = useOwnPets();
   const [picked, setPicked] = useState<string[]>([]);
   const { page, seen } = usePage();
@@ -178,6 +185,11 @@ export default function App() {
   const chosen = pets.find((p) => p.id === helpId);
   const helping = useMemo(() => (chosen ? { pet: chosen, score: 0 } : twin), [chosen, twin]);
 
+  /** The longest wait among pets this visitor isn't already with. */
+  const nextPet = pets
+    .filter((p) => p.id !== helping.pet.id && !monthly.pledges.some((x) => x.petId === p.id))
+    .sort((a, b) => b.daysWaiting - a.daysWaiting)[0];
+
   function usePhoto(next: AnalyzedPetPhoto) {
     setPhoto(next);
     setRead(null);
@@ -217,7 +229,7 @@ export default function App() {
         </a>
         <SiteMenu links={NAV} here={PART_OF[here] ?? here} />
         <button type="button" className="btn btn-marigold" onClick={() => help(helping.pet.id)}>
-          {raised > 0 ? `RM ${raised} given` : `Help ${helping.pet.name}`}
+          {given > 0 ? `RM ${given} given` : `Help ${helping.pet.name}`}
         </button>
       </header>
       <input
@@ -234,7 +246,7 @@ export default function App() {
       />
       <main id="main">
         <div className="page" hidden={page !== 'home'}>
-        <Hero onAddPhoto={addPhoto} />
+        <Hero onAddPhoto={addPhoto} shared={SHARED} onHelp={help} />
         <TwinStudio
           photo={photo}
           look={look}
@@ -259,8 +271,13 @@ export default function App() {
           }}
           onSponsor={help}
         />
+        <Staying monthly={monthly} pets={pets} onOpen={help} />
         <CarePack
           key={helping.pet.id}
+          monthly={monthly}
+          code={own.find((o) => o.pet.id === helping.pet.id)?.code}
+          onMonthly={() => setHelpId(helping.pet.id)}
+          next={nextPet && { name: nextPet.name, go: () => help(nextPet.id) }}
           match={helping}
           photo={photo}
           funded={funded}

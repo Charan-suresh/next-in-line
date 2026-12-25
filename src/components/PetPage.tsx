@@ -3,10 +3,11 @@ import { PawPrint } from 'lucide-react';
 import { type AnalyzedPetPhoto, analyzeUploadedFile } from '../lib/imageBrowser';
 import { unpackLink } from '../lib/listing';
 import { buildPet } from '../lib/petPhoto';
-import { useGifts } from '../lib/saved';
+import { useGifts, useMonthly } from '../lib/saved';
 import type { ShelterPet } from '../types';
 import { CarePack } from './CarePack';
 import { WidgetCard } from './Embed';
+import { SharePage } from './ShareButton';
 import { ageText } from './TwinStudio';
 
 /** The pet inside a link: undefined while it opens, null when the link is broken. */
@@ -41,6 +42,7 @@ export function OwnWidget({ code }: { code: string }) {
 export function PetPage({ code }: { code: string }) {
   const pet = useLinkedPet(code);
   const gifts = useGifts();
+  const monthly = useMonthly();
   const [photo, setPhoto] = useState<AnalyzedPetPhoto | null>(null);
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -89,6 +91,7 @@ export function PetPage({ code }: { code: string }) {
                     {pet.breed}, {pet.gender}, {ageText(pet.ageMonths)}, {pet.state}.
                     {health && ` ${health[0].toUpperCase()}${health.slice(1)}.`}
                   </p>
+                  <div className="actions">
                   <a className="btn btn-marigold" href="#help" onClick={(e) => {
                     // The address holds the pet, so scroll without changing it.
                     e.preventDefault();
@@ -96,6 +99,8 @@ export function PetPage({ code }: { code: string }) {
                   }}>
                     Help {pet.name}
                   </a>
+                  <SharePage name={pet.name} />
+                  </div>
                   <p className="fine">
                     Written by {pet.shelterName}. PawTwin and PetFinder.my have not checked it.
                   </p>
@@ -123,6 +128,8 @@ export function PetPage({ code }: { code: string }) {
               onAddPhoto={() => fileRef.current?.click()}
               funded={gifts.funded}
               onPaid={gifts.give}
+              monthly={monthly}
+              code={code}
             />
           </>
         )}

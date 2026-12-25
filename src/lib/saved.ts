@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { ShelterPet } from '../types';
-import { type Listing, parseListing } from './listing';
+import { isoDay, type Listing, parseListing } from './listing';
+import { addMonths, parsePledges, type Pledge, progress } from './monthly';
 import { buildPet } from './petPhoto';
 
 const GIFTS_KEY = 'pawtwin_demo_state_v1';
+const MONTHLY_KEY = 'pawtwin_demo_monthly_v1';
 const PETS_KEY = 'pawtwin_own_pets_v1';
 
 function read(key: string): unknown {
@@ -44,6 +46,32 @@ export function useGifts() {
   }
   return { funded, raised, meals, give, addMeals: (n: number) => setMeals((m) => m + n) };
 }
+
+export const today = () => isoDay(new Date());
+
+/** Demo monthly gifts, kept on this device. */
+export function useMonthly() {
+  const [pledges, setPledges] = useState(() => parsePledges(read(MONTHLY_KEY)));
+  useEffect(() => {
+    write(MONTHLY_KEY, pledges);
+  }, [pledges]);
+  const change = (petId: string, how: (p: Pledge) => Pledge) =>
+    setPledges((all) => all.map((p) => (p.petId === petId && !p.ended ? how(p) : p)));
+  return {
+    pledges,
+    total: pledges.reduce((sum, p) => sum + progress(p, today()).total, 0),
+    start: (pet: ShelterPet, amountRm: number, code?: string) =>
+      setPledges((all) => [
+        { petId: pet.id, petName: pet.name, amountRm, started: today(), skipped: 0, ...(code && { code }) },
+        ...all.filter((p) => p.petId !== pet.id),
+      ]),
+    skipMonth: (petId: string) => change(petId, (p) => ({ ...p, skipped: Math.min(240, p.skipped + 1) })),
+    end: (petId: string, why: 'home' | 'stopped') =>
+      change(petId, (p) => ({ ...p, ended: { on: addMonths(today(), p.skipped), why } })),
+    clear: (petId: string) => setPledges((all) => all.filter((p) => p.petId !== petId)),
+  };
+}
+export type Monthly = ReturnType<typeof useMonthly>;
 
 export interface OwnPet {
   listing: Listing;
