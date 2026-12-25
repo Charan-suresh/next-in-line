@@ -4,6 +4,7 @@ import { analyzeUploadedFile } from '../lib/imageBrowser';
 import { COLOURS, isoDay, LIMITS, type Listing, packLink, parseListing, STATES, toPet } from '../lib/listing';
 import { rm } from '../lib/money';
 import { buildPet, linkPhoto, smallCopy } from '../lib/petPhoto';
+import { FamilyLinkCard } from './FamilyLink';
 import type { OwnPet } from '../lib/saved';
 import { photoModelReady, readPhoto } from '../lib/photoModel';
 import type { PetLook } from '../lib/twinModel';
@@ -105,16 +106,19 @@ interface AddPetProps {
   looks: Record<string, PetLook>;
   onLook: (photo: string, look: PetLook) => void;
   onSave: (pet: OwnPet) => void;
+  onHome: (id: string, home: boolean) => void;
   onRemove: (id: string) => void;
 }
 
-export function AddPet({ own, kept, picked, looks, onLook, onSave, onRemove }: AddPetProps) {
+export function AddPet({ own, kept, picked, looks, onLook, onSave, onHome, onRemove }: AddPetProps) {
   const [draft, setDraft] = useState(blank);
   const [photos, setPhotos] = useState<string[]>([]);
   const [lead, setLead] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [doneId, setDoneId] = useState('');
+  /** The adopted pet whose family's link is showing. */
+  const [homeId, setHomeId] = useState('');
   /** Goes up each time the finished link should be brought into view. */
   const [shown, setShown] = useState(0);
   const [copied, setCopied] = useState<'yes' | 'failed' | null>(null);
@@ -197,8 +201,13 @@ export function AddPet({ own, kept, picked, looks, onLook, onSave, onRemove }: A
 
   function showLink(id: string) {
     setDoneId(id);
+    setHomeId('');
     setCopied(null);
     setShown((n) => n + 1);
+  }
+  function showFamily(id: string) {
+    setDoneId('');
+    setHomeId(id);
   }
   useEffect(() => {
     if (!shown) return;
@@ -216,6 +225,7 @@ export function AddPet({ own, kept, picked, looks, onLook, onSave, onRemove }: A
   }
 
   const done = own.find((o) => o.listing.id === doneId);
+  const adopted = own.find((o) => o.home && o.listing.id === homeId);
   const editing = own.some((o) => o.listing.id === draft.id);
   const link = done ? `${window.location.origin}/#pet=${done.code}` : '';
   const hasAge = draft.years !== '' || draft.months !== '';
@@ -423,6 +433,7 @@ export function AddPet({ own, kept, picked, looks, onLook, onSave, onRemove }: A
         </form>
 
         <aside className="add-side">
+          {adopted && <FamilyLinkCard key={adopted.listing.id} home={adopted} own={own} />}
           {done && (
             <div className="add-done" ref={doneRef} tabIndex={-1} role="status">
               <h3>{done.listing.name}’s page is ready</h3>
@@ -503,13 +514,32 @@ export function AddPet({ own, kept, picked, looks, onLook, onSave, onRemove }: A
           {own.length > 0 && (
             <div className="add-own">
               <h3>Your pets on this device</h3>
+              <p className="fine">When one is adopted, tap “Adopted!” for a link to send the family.</p>
               <ul>
                 {own.map((o) => (
                   <li key={o.listing.id}>
                     <img src={o.photo} alt="" />
-                    <strong>{o.listing.name}</strong>
-                    <button type="button" onClick={() => load(fromListing(o.listing), [o.photo])}>Edit</button>
-                    <button type="button" onClick={() => showLink(o.listing.id)}>Link</button>
+                    <strong>{o.listing.name}{o.home && ', home'}</strong>
+                    {o.home ? (
+                      <>
+                        <button type="button" onClick={() => showFamily(o.listing.id)}>Family’s link</button>
+                        <button type="button" onClick={() => onHome(o.listing.id, false)}>Undo</button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onHome(o.listing.id, true);
+                            showFamily(o.listing.id);
+                          }}
+                        >
+                          Adopted!
+                        </button>
+                        <button type="button" onClick={() => load(fromListing(o.listing), [o.photo])}>Edit</button>
+                        <button type="button" onClick={() => showLink(o.listing.id)}>Link</button>
+                      </>
+                    )}
                     <button
                       type="button"
                       aria-label={`Remove ${o.listing.name}`}

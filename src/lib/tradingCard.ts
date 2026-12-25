@@ -62,11 +62,11 @@ export async function renderTradingCard(
   ctx.fillText(note, pad, 1180);
   ctx.font = `500 30px ${body}`;
   ctx.fillText(match.pet.id.startsWith('own-')
-      ? 'PawTwin demonstration. No payment was taken.'
-      : 'PawTwin demonstration. Example rescue, no payment taken.', pad, 1290);
+      ? 'Next in Line demonstration. No payment was taken.'
+      : 'Next in Line demonstration. Example rescue, no payment taken.', pad, 1290);
 }
 
-const fileName = (petName: string) => `pawtwin-${petName.toLowerCase().replace(/\s+/g, '-')}.png`;
+const fileName = (petName: string) => `next-in-line-${petName.toLowerCase().replace(/\s+/g, '-')}.png`;
 
 export function downloadCard(canvas: HTMLCanvasElement, petName: string) {
   const link = document.createElement('a');

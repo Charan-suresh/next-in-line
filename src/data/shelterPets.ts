@@ -120,8 +120,8 @@ const PETS: ShelterPet[] = [
     ageMonths: 84,
     gender: 'male',
     colorLabel: 'Charcoal & Silver',
-    state: 'Penang',
-    shelterName: 'Island Stray Haven',
+    state: 'Selangor',
+    shelterName: 'Paws of Petaling',
     rescuerType: 'shelter',
     story:
       'Sweet seven-year-old gentleman who watches over the younger pups. His paw is healing, and a soft bed helps.',
@@ -279,9 +279,9 @@ const PETS: ShelterPet[] = [
     ageMonths: 60,
     gender: 'female',
     colorLabel: 'Obsidian & White',
-    state: 'Melaka',
-    shelterName: 'Heritage Cat Sanctuary',
-    rescuerType: 'shelter',
+    state: 'Kuala Lumpur',
+    shelterName: 'Kak Lina Independent Rescue',
+    rescuerType: 'individual',
     story:
       'Calm, affectionate older cat who prefers curling beside a laptop. Needs dental care before finding her forever home.',
     vaccinated: true,

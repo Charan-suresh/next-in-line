@@ -1,8 +1,19 @@
-# PawTwin — AI Fur Good Digital Fundraising System
+# Next in Line
+
+When a pet is adopted, its new family is asked to help the pet who is still waiting.
 
 A zero-server-inference digital fundraising prototype built for **PetFinder.my – AI Fur Good** (Kaggle Hackathon).
 
 ## What It Does
+**Next in Line** is the lead. When a pet goes home, the rescuer taps “Adopted!” and sends the family a link. The page says “Kopi is home. Shadow is next.” and lets them pay for one thing Shadow needs (demo checkout).
+
+- **Who is next** (`src/lib/nextInLine.ts`): another pet from the same rescuer if there is one, otherwise any waiting pet. Pets past 100 days go first, longest first. The long-wait model orders the rest.
+- **Does the model help?** On 7,593 past adoptions from 911 unseen rescuers, 33% of its picks were still listed after 100 days, against 22% for a random pet from the same rescuer (gain 9 to 13 points, 95% interval) and 29% for the oldest. The data has no listing dates, so each rescuer's pets were treated as listed together ([script](notebook/next_model/next_model.py), [results](notebook/next_model/results.json)).
+- **Links:** `/home/<pet id>/` for the example pets, each with its own chat preview. A rescuer's own pets use `/#home=<name>&pet=…`, which holds the next pet's whole page in the link, so there is no server.
+- **For PetFinder.my:** `/?embed=next&home=<pet id>` is a card for the page a family sees when an adoption goes through. It shows the example pets; a live version would need the host's listings.
+
+The site was called PawTwin until December 2026. The folder, storage keys and Kaggle notebooks keep that name.
+
 The home page is for givers (1, 2, 3, 4, 5). Rescuer tools (6, 7, 8, 9) and evidence and costs (10) have their own pages, reached at `/#rescuers` and `/#evidence`. `src/lib/pages.ts` maps each section to its page.
 
 1. **Dot field:** 14,993 dots, one per pet in the Adoption Prediction dataset. The 4,197 still listed after 100 days draw the dog. Scrolling regroups the dots by wait, photos and rescuer size.
@@ -15,8 +26,8 @@ The home page is for givers (1, 2, 3, 4, 5). Rescuer tools (6, 7, 8, 9) and evid
 6. **Photo picker for rescuers:** Add up to eight photos of one pet and the photo model puts them in order, on the device. It says so when the leaders are too close to call.
 7. **Add a pet:** A rescuer fills in one form and gets a page people can give through (demo checkout), a link and a widget. There is no server: the listing and a photo of about 7 KB are packed into the link after `#pet=`, a part browsers never send. `src/lib/listing.ts` checks every field before showing it. Gifts are counted only on the giver's own device.
 8. **Listing tester for rescuers:** Shows how the model's 100-day estimate differs for past listings with more photos or longer stories, and says that this may not be the cause.
-9. **Embed widgets:** `/?embed=twin` puts the whole twin finder on another site: photo in, twin out, then a link to give. It matches the six example rescues; a live version would need the host's listings. `/?embed=<pet id>` renders a small card for any site's iframe, linking back to `/?pet=<pet id>#help`. A rescuer's own pet uses `/?embed=own#pet=…`.
-10. **Evidence and costs:** Validation results for all four models, including where they fall short, and a low, middle and high estimate of what would reach rescuers, with sources and adjustable numbers.
+9. **Embed widgets:** besides the “next in line” card above, `/?embed=twin` puts the whole twin finder on another site: photo in, twin out, then a link to give. It matches the six example rescues; a live version would need the host's listings. `/?embed=<pet id>` renders a small card for any site's iframe, linking back to `/?pet=<pet id>#help`. A rescuer's own pet uses `/?embed=own#pet=…`.
+10. **Evidence and costs:** Validation results for all four models, including where they fall short, and a low, middle and high estimate of what would reach rescuers, with sources and adjustable numbers. It also shows what asking new families could add: about RM 1,840 per 1,000 families if one in ten gave RM 20. One in ten is our guess, based on what US shelter staff report. Nobody in Malaysia has been asked yet.
 
 > **Important:** All shelter profiles, donations, and sponsor payouts in this demo are **synthetic / simulated**. No live PetFinder.my data is scraped or queried.
 

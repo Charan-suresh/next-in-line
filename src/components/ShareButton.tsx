@@ -1,18 +1,17 @@
 import { useState } from 'react';
 import { Check, MessageCircle, Share2 } from 'lucide-react';
-import type { ShelterPet } from '../types';
-import { twinMessage, twinPath, whatsappUrl } from '../lib/share';
+import { whatsappUrl } from '../lib/share';
 
-/** Opens WhatsApp with the twin's story and a link. The visitor's photo is never included. */
-export function WhatsAppTwin({ mine, pet }: { mine: string | null; pet: ShelterPet }) {
+/** Opens WhatsApp with a message and a link to `path`. The visitor's photo is never included. */
+export function WhatsApp({ message, path, label = 'Share on WhatsApp' }: { message: string; path: string; label?: string }) {
   return (
     <a
       className="btn btn-line"
-      href={whatsappUrl(twinMessage(mine, pet), window.location.origin + twinPath(pet.id))}
+      href={whatsappUrl(message, window.location.origin + path)}
       target="_blank"
       rel="noopener"
     >
-      <MessageCircle size={18} aria-hidden="true" /> Share on WhatsApp
+      <MessageCircle size={18} aria-hidden="true" /> {label}
     </a>
   );
 }

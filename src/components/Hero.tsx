@@ -1,8 +1,9 @@
-import { Camera, Heart } from 'lucide-react';
+import { ArrowRight, Camera, Heart } from 'lucide-react';
 import { useMemo, useRef } from 'react';
 import type { ShelterPet } from '../types';
 import { cutoutName } from '../lib/cutouts';
 import { rm } from '../lib/money';
+import { homePath } from '../lib/share';
 import { columnsFor } from '../lib/petField';
 import { HeroField } from './HeroField';
 
@@ -11,7 +12,7 @@ const wait = columnsFor('wait');
 const photos = columnsFor('photos');
 const rescuers = columnsFor('rescuer');
 const last = <T,>(items: T[]) => items[items.length - 1];
-const PAIRS = [['kopi', 'tehtarik'], ['milo', 'mochi']] as const;
+const PAIRS = [['kopi', 'shadow'], ['milo', 'nori']] as const;
 
 interface HeroProps {
   onAddPhoto: () => void;
@@ -35,21 +36,31 @@ export function Hero({ onAddPhoto, shared, onHelp }: HeroProps) {
         </h1>
       ) : (
         <h1 id="hero-title">
-          <span>Your pet has a home. </span>
-          <span>Their twin is still waiting.</span>
+          <span>One pet goes home. </span>
+          <span>Another is next in line.</span>
         </h1>
       )}
       <HeroField stepsRef={stepsRef} pairs={pairs} />
       <div className="hero-mine">
-        <p>
-          {shared
-            ? 'Add a photo of your cat or dog to meet the rescue that looks most like them.'
-            : 'Add a photo of your cat or dog. We’ll find a rescue that looks like them.'}
-        </p>
-        <button type="button" className="btn btn-main" onClick={onAddPhoto}>
-          <Camera size={20} aria-hidden="true" /> Add my pet’s photo
-        </button>
-        <p className="fine">The photo stays on your device.</p>
+        {shared ? (
+          <>
+            <p>Add a photo of your cat or dog to meet the rescue that looks most like them.</p>
+            <button type="button" className="btn btn-main" onClick={onAddPhoto}>
+              <Camera size={20} aria-hidden="true" /> Add my pet’s photo
+            </button>
+            <p className="fine">The photo stays on your device.</p>
+          </>
+        ) : (
+          <>
+            <p>
+              On adoption day, the new family gets a link to a pet who is still waiting, at the same
+              rescue if there is one.
+            </p>
+            <a className="btn btn-main" href={homePath('my-dog-001')}>
+              See what a family sees <ArrowRight size={20} aria-hidden="true" />
+            </a>
+          </>
+        )}
       </div>
       <div className="hero-twin">
         {shared ? (
@@ -65,8 +76,8 @@ export function Hero({ onAddPhoto, shared, onHelp }: HeroProps) {
           </>
         ) : (
           <>
-            <p>Then pay for one real thing that rescue needs, from RM 8.</p>
-            <a className="btn btn-ink" href="#twin">Try a sample pet</a>
+            <p>They can pay for one thing that pet needs, from RM 8.</p>
+            <a className="btn btn-ink" href="#next">How it works</a>
           </>
         )}
       </div>
@@ -93,10 +104,10 @@ export function Hero({ onAddPhoto, shared, onHelp }: HeroProps) {
           </h2>
           <p>
             That’s people listing one or two pets, against {pct(last(rescuers).longShare)} for those
-            listing ten or more. They’re who PawTwin is for.
+            listing ten or more. They’re who this is for.
           </p>
-          <a className="btn btn-main" href="#twin">
-            Meet your pet’s twin
+          <a className="btn btn-main" href="#next">
+            See who’s next
           </a>
         </div>
       </div>

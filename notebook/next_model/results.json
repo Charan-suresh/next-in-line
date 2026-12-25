@@ -1,0 +1,80 @@
+{
+ "rescuers": 911,
+ "adoptions": 7593,
+ "withAnotherListing": 0.8026,
+ "eachRescuer": {
+  "random pick": {
+   "longWait": 0.224,
+   "gain95": [
+    0.0,
+    0.0
+   ]
+  },
+  "wait model": {
+   "longWait": 0.3332,
+   "gain95": [
+    0.0902,
+    0.1283
+   ]
+  },
+  "oldest": {
+   "longWait": 0.2911,
+   "gain95": [
+    0.049,
+    0.0849
+   ]
+  },
+  "fewest photos": {
+   "longWait": 0.2361,
+   "gain95": [
+    -0.0023,
+    0.0257
+   ]
+  },
+  "best possible": {
+   "longWait": 0.5005,
+   "gain95": [
+    0.2543,
+    0.2985
+   ]
+  }
+ },
+ "eachAdoption": {
+  "random pick": {
+   "longWait": 0.1307,
+   "gain95": [
+    0.0,
+    0.0
+   ]
+  },
+  "wait model": {
+   "longWait": 0.2606,
+   "gain95": [
+    0.0775,
+    0.1966
+   ]
+  },
+  "oldest": {
+   "longWait": 0.203,
+   "gain95": [
+    0.027,
+    0.1185
+   ]
+  },
+  "fewest photos": {
+   "longWait": 0.1502,
+   "gain95": [
+    -0.003,
+    0.0459
+   ]
+  },
+  "best possible": {
+   "longWait": 0.6137,
+   "gain95": [
+    0.4,
+    0.5605
+   ]
+  }
+ },
+ "ship": true
+}

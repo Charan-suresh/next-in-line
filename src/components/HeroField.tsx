@@ -16,7 +16,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 const STACKED = 1000;
 
 const LABELS = [
-  'One face made of two pets: a photo on the left, its twin in blue dots on the right',
+  'One face made of two pets: one who went home on the left, the next in line in blue dots on the right',
   'Dots in columns by days from listing to adoption',
   'Dots in columns by number of photos on the listing',
   'Dots in columns by how many pets the same person listed',

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Bot } from 'lucide-react';
 import weights from '../data/trainedWeights.json';
+import next from '../data/nextResults.json';
 import photo from '../data/photoModel.json';
 import twin from '../data/twinResults.json';
 import wait from '../data/waitResults.json';
@@ -82,6 +83,27 @@ export function Evidence() {
         </p>
       </header>
       <div className="evidence">
+        <article className="evidence-wide">
+          <h3>Who should be next? Better than chance, often still wrong.</h3>
+          <div className="rmse">
+            <p>
+              <strong>{pct(next.eachRescuer['wait model'].longWait)}</strong> of the pets our model picked
+              were still listed after 100 days
+            </p>
+            <p>
+              <strong>{pct(next.eachRescuer['random pick'].longWait)}</strong> for a random pet from the
+              same rescuer, and {pct(next.eachRescuer.oldest.longWait)} for the oldest pet
+            </p>
+          </div>
+          <p>
+            Tested on {fmt(next.adoptions)} past adoptions from {fmt(next.rescuers)} rescuers it hadn’t
+            seen, counting each rescuer equally. A perfect pick would reach{' '}
+            {pct(next.eachRescuer['best possible'].longWait)}, because many rescuers had no pet waiting that
+            long. The data has no listing dates, so we treated each rescuer’s pets as if they were listed at
+            the same time. {pct(next.withAnotherListing)} of adopted pets came from someone who had listed
+            another pet. The model had read every pet’s photo; without that it is less accurate.
+          </p>
+        </article>
         <article>
           <h3>Who is your pet’s twin? Much better than chance.</h3>
           <div className="rmse">

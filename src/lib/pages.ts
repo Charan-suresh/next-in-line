@@ -11,9 +11,9 @@ const PAGE_OF: Record<string, Page> = {
 };
 
 export const TITLES: Record<Page, string> = {
-  home: 'PawTwin: find your pet’s rescue twin',
-  rescuers: 'For rescuers | PawTwin',
-  evidence: 'Evidence and costs | PawTwin',
+  home: 'Next in Line: one pet goes home, help the next',
+  rescuers: 'For rescuers | Next in Line',
+  evidence: 'Evidence and costs | Next in Line',
 };
 
 /** Which page holds a section. Null for `main`, the skip link, which must stay put. */

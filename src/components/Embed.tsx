@@ -1,10 +1,16 @@
 import { useState } from 'react';
-import { Check, Copy, PawPrint } from 'lucide-react';
+import { Check, Copy, House, PawPrint } from 'lucide-react';
 import { SHELTER_PETS } from '../data/shelterPets';
 import type { ShelterPet } from '../types';
 import { rm } from '../lib/money';
 import type { OwnPet } from '../lib/saved';
+import { NEXT_WIDGET } from './NextInLine';
 import { TWIN_WIDGET } from './TwinWidget';
+
+const TOOLS = [
+  { id: 'next', name: 'Next in line', Icon: House, path: '/?embed=next&home=my-dog-001', title: 'Meet the pet who’s next', size: NEXT_WIDGET },
+  { id: 'twin', name: 'Twin finder', Icon: PawPrint, path: '/?embed=twin', title: 'Find your pet’s rescue twin', size: TWIN_WIDGET },
+];
 
 /** The small card itself, for demo pets and rescuers' own. */
 export function WidgetCard({ pet, href }: { pet: ShelterPet; href: string }) {
@@ -43,14 +49,14 @@ export function EmbedSection({ own }: { own: OwnPet[] }) {
     ...own.map((o) => ({ pet: o.pet, path: `/?embed=own#pet=${o.code}` })),
     ...SHELTER_PETS.map((pet) => ({ pet, path: `/?embed=${pet.id}` })),
   ];
-  const [petId, setPetId] = useState('');
-  // The twin finder unless one pet is picked.
+  const [petId, setPetId] = useState('next');
   const card = cards.find((c) => c.pet.id === petId);
-  const path = card?.path ?? '/?embed=twin';
-  const { width, height } = card ? { width: 340, height: 132 } : TWIN_WIDGET;
+  const tool = TOOLS.find((t) => t.id === petId) ?? TOOLS[0];
+  const path = card?.path ?? tool.path;
+  const { width, height } = card ? { width: 340, height: 132 } : tool.size;
   const [copied, setCopied] = useState<'yes' | 'failed' | null>(null);
   const src = `${window.location.origin}${path}`;
-  const snippet = `<iframe src="${src}" width="${width}" height="${height}" style="border:0;max-width:100%" title="${card ? 'Help this pet' : 'Find your pet’s rescue twin'}"></iframe>`;
+  const snippet = `<iframe src="${src}" width="${width}" height="${height}" style="border:0;max-width:100%" title="${card ? 'Help this pet' : tool.title}"></iframe>`;
 
   async function copy() {
     try {
@@ -68,14 +74,17 @@ export function EmbedSection({ own }: { own: OwnPet[] }) {
         <div>
           <h2 id="embed-title">Put it on any site</h2>
           <p>
-            One line of HTML adds the twin finder to PetFinder.my or a shelter’s own site. It matches
-            the example rescues for now. You can also show a single pet.
+            One line of HTML adds “next in line” to the page a family sees when an adoption goes
+            through, on PetFinder.my or a shelter’s own site. The twin finder and single pets work
+            anywhere. For now they show the example rescues.
           </p>
           <div className="thumbs" role="group" aria-label="What to show">
-            <button type="button" aria-pressed={!card} onClick={() => setPetId('')}>
-              <i className="thumb-icon"><PawPrint size={20} aria-hidden="true" /></i>
-              Twin finder
-            </button>
+            {TOOLS.map(({ id, name, Icon }) => (
+              <button key={id} type="button" aria-pressed={!card && id === tool.id} onClick={() => setPetId(id)}>
+                <i className="thumb-icon"><Icon size={20} aria-hidden="true" /></i>
+                {name}
+              </button>
+            ))}
             {cards.map(({ pet: p }) => (
               <button
                 key={p.id}

@@ -1,4 +1,4 @@
-import type { PhotoAnalysis, Species } from '../types';
+import type { PhotoAnalysis, ShelterPet, Species } from '../types';
 import { analyzePhoto, extractImageFeatures } from './scoring';
 
 export interface AnalyzedPetPhoto {
@@ -9,6 +9,15 @@ export interface AnalyzedPetPhoto {
   samplePetId?: string;
   analysis: PhotoAnalysis;
 }
+
+/** An example pet's portrait, as if someone had added it. */
+export const petPhoto = (pet: ShelterPet): AnalyzedPetPhoto => ({
+  label: pet.name,
+  species: pet.species,
+  previewUrl: pet.photoUrl!,
+  samplePetId: pet.id,
+  analysis: analyzePhoto(pet.features),
+});
 
 export async function analyzeUploadedFile(
   file: File,

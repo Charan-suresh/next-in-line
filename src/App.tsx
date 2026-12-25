@@ -8,6 +8,7 @@ import { type AnalyzedPetPhoto, analyzeUploadedFile, SAMPLE_PHOTOS } from './lib
 import { Cutout } from './components/Cutout';
 import { DayCount } from './components/DayCount';
 import { Hero } from './components/Hero';
+import { NextInLine } from './components/NextInLine';
 import { TwinStudio } from './components/TwinStudio';
 import { WaitingLine } from './components/WaitingLine';
 import { CarePack } from './components/CarePack';
@@ -35,6 +36,7 @@ function scrollTo(id: string) {
 const SHADOW = SHELTER_PETS.find((p) => p.id === 'my-dog-003')!;
 
 const NAV = [
+  ['next', 'How it works'],
   ['twin', 'Find a twin'],
   ['waiting', 'Who’s waiting'],
   ['play', 'Play'],
@@ -122,7 +124,7 @@ export default function App() {
   const { funded, raised, meals, give, addMeals } = useGifts();
   const monthly = useMonthly();
   const given = raised + monthly.total;
-  const { own, kept, save, remove } = useOwnPets();
+  const { own, kept, save, setHome, remove } = useOwnPets();
   const [picked, setPicked] = useState<string[]>([]);
   const { page, seen } = usePage();
   const here = useSectionInView(page);
@@ -132,7 +134,7 @@ export default function App() {
   const [checking, setChecking] = useState(false);
   const [ownLooks, setOwnLooks] = useState<Record<string, PetLook>>({});
   const pets = useMemo(
-    () => [...own.map((o) => ({ ...o.pet, look: ownLooks[o.photo] })), ...SHELTER_PETS],
+    () => [...own.filter((o) => !o.home).map((o) => ({ ...o.pet, look: ownLooks[o.photo] })), ...SHELTER_PETS],
     [own, ownLooks],
   );
   const [species, setSpecies] = useState<Species | 'all'>('all');
@@ -186,6 +188,9 @@ export default function App() {
   const chosen = pets.find((p) => p.id === helpId);
   const helping = useMemo(() => (chosen ? { pet: chosen, score: 0 } : twin), [chosen, twin]);
 
+  /** Shadow leads the page until the visitor picks someone. */
+  const featured = chosen || photo !== SAMPLE_PHOTOS[0] ? helping.pet : SHADOW;
+
   /** The longest wait among pets this visitor isn't already with. */
   const nextPet = pets
     .filter((p) => p.id !== helping.pet.id && !monthly.pledges.some((x) => x.petId === p.id))
@@ -225,12 +230,12 @@ export default function App() {
         Skip to content
       </a>
       <header className="top">
-        <a className="wordmark" href="#top" aria-label="PawTwin, home">
-          <PawPrint size={24} aria-hidden="true" /> PawTwin
+        <a className="wordmark" href="#top" aria-label="Next in Line, home">
+          <PawPrint size={24} aria-hidden="true" /> Next in Line
         </a>
         <SiteMenu links={NAV} here={PART_OF[here] ?? here} />
-        <button type="button" className="btn btn-main" onClick={() => help(helping.pet.id)}>
-          {given > 0 ? `RM ${given} given` : `Help ${helping.pet.name}`}
+        <button type="button" className="btn btn-main" onClick={() => help(featured.id)}>
+          {given > 0 ? `RM ${given} given` : `Help ${featured.name}`}
         </button>
       </header>
       <input
@@ -248,6 +253,7 @@ export default function App() {
       <main id="main">
         <div className="page" hidden={page !== 'home'}>
         <Hero onAddPhoto={addPhoto} shared={SHARED} onHelp={help} />
+        <NextInLine />
         <TwinStudio
           photo={photo}
           look={look}
@@ -289,10 +295,10 @@ export default function App() {
         />
         <WaitingLine onSponsor={help} />
         <WhoAmI meals={meals} onMeals={addMeals} />
-        <nav className="doors" aria-label="More from PawTwin">
+        <nav className="doors" aria-label="More from Next in Line">
           <a href="#rescuers">
             <strong>For rescuers</strong>
-            <span>Pick your pet’s best photo, then make a page people can give through.</span>
+            <span>Make your pet a page. When they’re adopted, send the family a link.</span>
             <ArrowRight size={34} aria-hidden="true" />
           </a>
           <a href="#evidence">
@@ -316,10 +322,14 @@ export default function App() {
           looks={ownLooks}
           onLook={(url, seen) => setOwnLooks((l) => ({ ...l, [url]: seen }))}
           onSave={save}
+          onHome={(id, home) => {
+            setHome(id, home);
+            if (home) monthly.end(own.find((o) => o.listing.id === id)!.pet.id, 'home');
+          }}
           onRemove={remove}
         />
         <RescuerTool pets={pets} />
-        <EmbedSection own={own} />
+        <EmbedSection own={own.filter((o) => !o.home)} />
         </div>}
         {seen.has('evidence') && <div className="page" hidden={page !== 'evidence'}>
           <Evidence />

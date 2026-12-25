@@ -5,13 +5,16 @@ import type { AnalyzedPetPhoto } from '../lib/imageBrowser';
 import { CARD_PRICE_RM, fundedCount, gatewayFeeRm, rm, type PaymentRail } from '../lib/money';
 import { MONTHLY_AMOUNTS, monthlyFeeRm } from '../lib/monthly';
 import type { Monthly } from '../lib/saved';
-import { twinMessage, twinPath } from '../lib/share';
+import { nextMessage, twinMessage, twinPath } from '../lib/share';
 import { canShareCard, downloadCard, renderTradingCard, shareCard } from '../lib/tradingCard';
 import { MonthlyGift } from './MonthlyGift';
-import { WhatsAppTwin } from './ShareButton';
+import { WhatsApp } from './ShareButton';
 
 interface CarePackProps {
   match: TwinMatch;
+  /** The pet whose adoption brought the giver here, on a family's page. */
+  home?: string;
+  homePath?: string;
   /** Null on a shared page until the giver adds their own pet's photo. */
   photo: AnalyzedPetPhoto | null;
   photoError?: string;
@@ -33,8 +36,9 @@ interface Receipt {
   hasCard: boolean;
 }
 
-export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid, monthly, code, onMonthly, next }: CarePackProps) {
+export function CarePack({ match, home, homePath, photo, photoError, onAddPhoto, funded, onPaid, monthly, code, onMonthly, next }: CarePackProps) {
   const { pet } = match;
+  const cardName = home ? 'Card of the two' : 'Twin card';
   const pledge = monthly.pledges.find((p) => p.petId === pet.id);
   const [isMonthly, setMonthly] = useState(Boolean(pledge));
   const [each, setEach] = useState(20);
@@ -46,7 +50,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
     const first = pet.milestones.find((m) => !isFull(m.id));
     return first ? [first.id] : [];
   });
-  const [cardOn, setWantsCard] = useState(true);
+  const [cardOn, setWantsCard] = useState(!home); // a new family isn't sold extras by default
   const wantsCard = cardOn && photo !== null;
   const [rail, setRail] = useState<PaymentRail>('stripe_my');
   const [dedication, setDedication] = useState('');
@@ -56,14 +60,16 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
 
   const chosen = pet.milestones.filter((m) => picked.includes(m.id) && !isFull(m.id));
   const draftLines = chosen.map((m) => ({ label: m.label, amount: m.amountRm }));
-  if (wantsCard) draftLines.push({ label: 'Twin card', amount: CARD_PRICE_RM });
+  if (wantsCard) draftLines.push({ label: cardName, amount: CARD_PRICE_RM });
   const draftTotal = draftLines.reduce((s, l) => s + l.amount, 0);
   const mine = photo?.samplePetId ? photo.label : null;
+  const message = home ? nextMessage(home, pet) : twinMessage(mine, pet);
+  const path = homePath ?? twinPath(pet.id);
   /** Made-up rescues have a page to link to, and the message says they're still waiting. */
   const sharable = !pet.id.startsWith('own-') && !(isMonthly && pledge?.ended);
   const receipt: Receipt = isMonthly
     ? {
-        lines: [{ label: 'Monthly gift', amount: each }, ...(photo ? [{ label: 'Twin card, included', amount: 0 }] : [])],
+        lines: [{ label: 'Monthly gift', amount: each }, ...(photo ? [{ label: `${cardName}, included`, amount: 0 }] : [])],
         total: each,
         fee: monthlyFeeRm(each),
         dedication: dedication.trim(),
@@ -181,7 +187,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
                 checked={wantsCard}
                 onChange={(e) => setWantsCard(e.target.checked)}
               />
-              <span className="need-name">Twin card</span>
+              <span className="need-name">{cardName}</span>
               <span className="need-price">{rm(CARD_PRICE_RM)}</span>
               <span className="need-note">
                 {photo.label} and {pet.name} together, to download and share
@@ -189,7 +195,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
             </label> : (
               <div className="need-add">
                 <p>
-                  Have a pet? Add their photo for a card of the two together, {rm(CARD_PRICE_RM)}. The
+                  {home ? `Add a photo of ${home}` : 'Have a pet? Add their photo'} for a card of the two together, {rm(CARD_PRICE_RM)}. The
                   photo stays on your device.
                 </p>
                 <button type="button" className="btn btn-line" onClick={onAddPhoto}>Add their photo</button>
@@ -282,7 +288,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
           )}
           <p className="fine">Demo checkout: no card is charged.</p>
           </>}
-          {done && sharable && <WhatsAppTwin mine={mine} pet={pet} />}
+          {done && sharable && <WhatsApp message={message} path={path} />}
         </div>
 
         {receipt.hasCard && photo && (
@@ -302,7 +308,7 @@ export function CarePack({ match, photo, photoError, onAddPhoto, funded, onPaid,
                     className="btn btn-main"
                     onClick={() =>
                       cardRef.current &&
-                      void shareCard(cardRef.current, pet.name, sharable ? `${twinMessage(mine, pet)}\n${window.location.origin}${twinPath(pet.id)}` : `${mine ?? 'My pet'} & ${pet.name}`)
+                      void shareCard(cardRef.current, pet.name, sharable ? `${message}\n${window.location.origin}${path}` : `${mine ?? 'My pet'} & ${pet.name}`)
                     }
                   >
                     <Share2 size={18} aria-hidden="true" /> Share the card

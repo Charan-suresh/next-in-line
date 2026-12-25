@@ -5,7 +5,8 @@ import { type AnalyzedPetPhoto, SAMPLE_PHOTOS } from '../lib/imageBrowser';
 import { waitChance } from '../lib/waitModel';
 import { type PetLook, sees } from '../lib/twinModel';
 import { PhotoAppeal } from './PhotoAppeal';
-import { WhatsAppTwin } from './ShareButton';
+import { WhatsApp } from './ShareButton';
+import { twinMessage, twinPath } from '../lib/share';
 import { TwinMorph } from './TwinMorph';
 
 interface TwinStudioProps {
@@ -147,7 +148,7 @@ export function TwinStudio(props: TwinStudioProps) {
                   <Heart size={18} aria-hidden="true" /> Help {pet.name}
                 </button>
                 {!pet.id.startsWith('own-') && (
-                  <WhatsAppTwin mine={photo.samplePetId ? photo.label : null} pet={pet} />
+                  <WhatsApp message={twinMessage(photo.samplePetId ? photo.label : null, pet)} path={twinPath(pet.id)} />
                 )}
               </div>
             </div>

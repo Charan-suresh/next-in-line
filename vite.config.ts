@@ -2,7 +2,8 @@ import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { SHELTER_PETS } from './src/data/shelterPets';
-import { HOME_PREVIEW, petPreview, previewTags, twinPath } from './src/lib/share';
+import { nextInLine } from './src/lib/nextInLine';
+import { HOME_PREVIEW, homePath, homePreview, petPreview, type Preview, previewTags, twinPath } from './src/lib/share';
 
 const SLOT = '<!--preview-->';
 
@@ -21,14 +22,16 @@ function sharePages(site: string): Plugin {
       if (!html.includes(SLOT)) this.error(`index.html has lost its ${SLOT} slot`);
       if (!site) this.warn('SITE_URL is not set, so shared links will have no picture.');
       for (const pet of SHELTER_PETS) {
-        const preview = petPreview(pet);
-        this.emitFile({
-          type: 'asset',
-          fileName: `${twinPath(pet.id).slice(1)}index.html`,
-          source: html
-            .replace(SLOT, () => previewTags(preview, site))
-            .replace(/<title>.*?<\/title>/s, () => `<title>${preview.title}</title>`),
-        });
+        const write = (path: string, preview: Preview) =>
+          this.emitFile({
+            type: 'asset',
+            fileName: `${path.slice(1)}index.html`,
+            source: html
+              .replace(SLOT, () => previewTags(preview, site))
+              .replace(/<title>.*?<\/title>/s, () => `<title>${preview.title}</title>`),
+          });
+        write(twinPath(pet.id), petPreview(pet));
+        write(homePath(pet.id), homePreview(pet, nextInLine(pet, SHELTER_PETS)!.pet));
       }
       page.source = html.replace(SLOT, () => previewTags(HOME_PREVIEW, site));
     },

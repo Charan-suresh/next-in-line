@@ -14,6 +14,8 @@ const ROWS = [
   ['Middle', INCOME.middle],
   ['High', INCOME.high],
 ] as const;
+/** 100 is our guess; the RM 20 matches the middle guess for visitors. */
+const FAMILIES: Guess = { givers: 100, giftRm: 20 };
 
 export function Economics() {
   const [givers, setGivers] = useState<number>(INCOME.middle.givers);
@@ -21,6 +23,7 @@ export function Economics() {
   const [rail, setRail] = useState<PaymentRail>('stripe_my');
   const of = (guess: Guess) => income(guess, rail, HOSTING_RM);
   const longest = of(INCOME.high).total;
+  const families = income(FAMILIES, rail, 0);
   const mine = of({ givers, giftRm: gift });
 
   return (
@@ -31,11 +34,27 @@ export function Economics() {
             {tens(of(INCOME.low).reach)} to {tens(of(INCOME.high).reach)} could reach rescuers
           </h2>
           <p>
-            For every 1,000 visitors in a month. Our middle guess is about{' '}
+            For every 1,000 ordinary visitors in a month. Our middle guess is about{' '}
             {tens(of(INCOME.middle).reach)}.
           </p>
         </header>
 
+        <div className="family-ask">
+          <h3>And if new families are asked?</h3>
+          <p>
+            If 100 of every 1,000 gave RM {FAMILIES.giftRm}, <strong>{tens(families.reach)}</strong> would
+            reach rescuers.
+          </p>
+          <p className="fine">
+            One in ten is our guess, and nobody in Malaysia has been asked yet. Staff at US shelters{' '}
+            <a href="https://forum.maddiesfund.org/communities/community-home/digestviewer/viewthread?GroupId=205&MID=9455&CommunityKey=afce7f7a-fd5a-431e-9f2a-aaedc46a03d6">say on a shelter forum</a> that a tenth or more of
+            their adopters give, mostly while paying the adoption fee. The day matters: in{' '}
+            <a href="https://pubmed.ncbi.nlm.nih.gov/29437955/">a study of hospital patients</a>, each
+            extra 30 days before asking cut the chance of a gift by 30%.
+          </p>
+        </div>
+
+        <h3 className="guesses-title">Everyone else who visits</h3>
         <ul className="guesses">
           {ROWS.map(([name, guess]) => {
             const { total, fees, reach } = of(guess);
@@ -78,13 +97,13 @@ export function Economics() {
         <div className="cost-inputs">
           <label className="range" htmlFor="givers">
             <span>
-              Visitors who give, out of 1,000 <strong>{givers}</strong>
+              People who give, out of 1,000 <strong>{givers}</strong>
             </span>
             <input
               id="givers"
               type="range"
               min={2}
-              max={50}
+              max={150}
               value={givers}
               onChange={(e) => setGivers(Number(e.target.value))}
             />

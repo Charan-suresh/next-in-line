@@ -1,0 +1,18 @@
+{
+  "id": "charans007/pawtwin-next-model",
+  "title": "PawTwin next model",
+  "code_file": "next_model.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "false",
+  "enable_internet": "false",
+  "dataset_sources": [],
+  "competition_sources": [
+    "petfinder-ai-fur-good"
+  ],
+  "kernel_sources": [
+    "charans007/pawtwin-photo-features"
+  ]
+}

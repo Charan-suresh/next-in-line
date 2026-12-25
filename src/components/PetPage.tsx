@@ -11,7 +11,7 @@ import { SharePage } from './ShareButton';
 import { ageText } from './TwinStudio';
 
 /** The pet inside a link: undefined while it opens, null when the link is broken. */
-function useLinkedPet(code: string) {
+export function useLinkedPet(code: string) {
   const [pet, setPet] = useState<ShelterPet | null>();
   useEffect(() => {
     let gone = false;
@@ -49,7 +49,7 @@ export function PetPage({ code }: { code: string }) {
   const match = useMemo(() => (pet ? { pet, score: 0 } : null), [pet]);
 
   useEffect(() => {
-    if (pet) document.title = `Help ${pet.name} | PawTwin`;
+    if (pet) document.title = `Help ${pet.name} | Next in Line`;
   }, [pet]);
 
   const health = pet && [
@@ -64,7 +64,7 @@ export function PetPage({ code }: { code: string }) {
     <>
       <header className="top">
         <a className="wordmark" href="/">
-          <PawPrint size={24} aria-hidden="true" /> PawTwin
+          <PawPrint size={24} aria-hidden="true" /> Next in Line
         </a>
       </header>
       <main>
@@ -102,7 +102,7 @@ export function PetPage({ code }: { code: string }) {
                   <SharePage name={pet.name} />
                   </div>
                   <p className="fine">
-                    Written by {pet.shelterName}. PawTwin and PetFinder.my have not checked it.
+                    Written by {pet.shelterName}. Next in Line and PetFinder.my have not checked it.
                   </p>
                 </div>
               </div>

@@ -80,6 +80,8 @@ export interface OwnPet {
   /** Everything after `#pet=` in the pet's link. */
   code: string;
   pet: ShelterPet;
+  /** Adopted: the family gets a link to whoever is next. */
+  home?: boolean;
 }
 
 /** Pets the rescuer added on this device, newest first. */
@@ -91,10 +93,10 @@ export function useOwnPets() {
     let gone = false;
     const rows = read(PETS_KEY);
     void Promise.all(
-      (Array.isArray(rows) ? rows : []).map(async ({ listing: raw, photo, code }) => {
+      (Array.isArray(rows) ? rows : []).map(async ({ listing: raw, photo, code, home }) => {
         const listing = parseListing(raw);
         if (!listing || typeof photo !== 'string' || typeof code !== 'string') return [];
-        return buildPet(listing, photo).then((pet) => [{ listing, photo, code, pet }], () => []);
+        return buildPet(listing, photo).then((pet) => [{ listing, photo, code, pet, home: home === true }], () => []);
       }),
     ).then((found) => {
       if (!gone) setOwn((now) => (now.length ? now : found.flat()));
@@ -106,7 +108,7 @@ export function useOwnPets() {
 
   function change(next: OwnPet[]) {
     setOwn(next);
-    setKept(write(PETS_KEY, next.map(({ listing, photo, code }) => ({ listing, photo, code }))));
+    setKept(write(PETS_KEY, next.map(({ listing, photo, code, home }) => ({ listing, photo, code, home }))));
   }
   return {
     own,
@@ -115,9 +117,11 @@ export function useOwnPets() {
     save: (p: OwnPet) =>
       change(
         own.some((o) => o.listing.id === p.listing.id)
-          ? own.map((o) => (o.listing.id === p.listing.id ? p : o))
+          ? own.map((o) => (o.listing.id === p.listing.id ? { ...p, home: o.home } : o))
           : [p, ...own],
       ),
+    setHome: (id: string, home: boolean) =>
+      change(own.map((o) => (o.listing.id === id ? { ...o, home } : o))),
     remove: (id: string) => change(own.filter((o) => o.listing.id !== id)),
   };
 }
