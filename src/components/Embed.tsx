@@ -1,20 +1,72 @@
 import { useState } from 'react';
-import { Check, Copy, House, PawPrint } from 'lucide-react';
+import { Check, Copy, House, Ticket } from 'lucide-react';
 import { SHELTER_PETS } from '../data/shelterPets';
 import type { ShelterPet } from '../types';
+import { bountyForPet } from '../lib/bounty';
 import { rm } from '../lib/money';
 import type { OwnPet } from '../lib/saved';
+import { homePath } from '../lib/share';
 import { NEXT_WIDGET } from './NextInLine';
-import { TWIN_WIDGET } from './TwinWidget';
+
+export const BOUNTY_WIDGET = { width: 340, height: 224 };
 
 const TOOLS = [
-  { id: 'next', name: 'Next in line', Icon: House, path: '/?embed=next&home=my-dog-001', title: 'Meet the pet who’s next', size: NEXT_WIDGET },
-  { id: 'twin', name: 'Twin finder', Icon: PawPrint, path: '/?embed=twin', title: 'Find your pet’s rescue twin', size: TWIN_WIDGET },
+  {
+    id: 'next',
+    name: 'Adoption-day plugin',
+    Icon: House,
+    path: '/?embed=next&home=my-dog-001',
+    title: 'Claim Welcome Bounty and meet who is next',
+    size: NEXT_WIDGET,
+  },
+  {
+    id: 'bounty',
+    name: 'Listing bounty badge',
+    Icon: Ticket,
+    path: '/?embed=bounty&pet=my-dog-003',
+    title: 'Welcome Home Bounty badge for a long-waiting pet',
+    size: BOUNTY_WIDGET,
+  },
 ];
+
+/** What `/?embed=bounty&pet=<pet id>` renders directly below a PetFinder.my listing. */
+export function BountyWidget({ petId }: { petId: string }) {
+  const pet = SHELTER_PETS.find((p) => p.id === petId) ?? SHELTER_PETS[2];
+  const bounty = bountyForPet(pet);
+  return (
+    <main className="bounty-embed">
+      <div className="bounty-embed-top">
+        <img src={pet.photoUrl} alt={pet.name} width={76} height={76} />
+        <div>
+          <p className="bounty-embed-kicker">
+            {bounty.eligible && bounty.brand
+              ? `${rm(bounty.bountyRm)} bounty · ${bounty.brand.name}`
+              : `${pet.daysWaiting} days waiting`}
+          </p>
+          <h1>{pet.name} · {pet.daysWaiting} days</h1>
+          <p>
+            {bounty.eligible && bounty.brand
+              ? `${bounty.brand.voucherLabel} + ${rm(bounty.bountyRm)} to ${pet.shelterName} on adoption.`
+              : `Help cover ${pet.name}’s care at ${pet.shelterName}.`}
+          </p>
+        </div>
+      </div>
+      <div className="bounty-embed-actions">
+        <a className="btn btn-main" href={homePath(pet.id)} target="_blank" rel="noopener">
+          Claim voucher
+        </a>
+        <a className="btn btn-line" href={`/?pet=${pet.id}#help`} target="_blank" rel="noopener">
+          Fund care
+        </a>
+      </div>
+    </main>
+  );
+}
 
 /** The small card itself, for demo pets and rescuers' own. */
 export function WidgetCard({ pet, href }: { pet: ShelterPet; href: string }) {
   const need = pet.milestones.find((m) => m.fundedCount < m.goalCount) ?? pet.milestones[0];
+  const bounty = bountyForPet(pet);
   return (
     <a className="widget" href={href} target="_blank" rel="noopener">
       <img src={pet.photoUrl} alt="" width={512} height={512} />
@@ -30,6 +82,7 @@ export function WidgetCard({ pet, href }: { pet: ShelterPet; href: string }) {
           ))}
         </span>
         <em>
+          {bounty.eligible ? `${rm(bounty.bountyRm)} bounty · ` : ''}
           {need.label}, {rm(need.amountRm)}
         </em>
       </span>
@@ -72,11 +125,11 @@ export function EmbedSection({ own }: { own: OwnPet[] }) {
     <section className="band blush" id="embed" aria-labelledby="embed-title">
       <div className="embed">
         <div>
-          <h2 id="embed-title">Put it on any site</h2>
+          <h2 id="embed-title">Drop into PetFinder.my in one line</h2>
           <p>
-            One line of HTML adds “next in line” to the page a family sees when an adoption goes
-            through, on PetFinder.my or a shelter’s own site. The twin finder and single pets work
-            anywhere. For now they show the example rescues.
+            One line of HTML adds the adoption-day voucher &amp; “next in line” handoff to a
+            confirmation screen, or a Welcome Bounty badge directly below any long-waiting listing
+            on PetFinder.my or a shelter’s own site.
           </p>
           <div className="thumbs" role="group" aria-label="What to show">
             {TOOLS.map(({ id, name, Icon }) => (

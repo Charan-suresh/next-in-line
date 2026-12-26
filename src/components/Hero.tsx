@@ -53,8 +53,8 @@ export function Hero({ onAddPhoto, shared, onHelp }: HeroProps) {
         ) : (
           <>
             <p>
-              On adoption day, the new family gets a link to a pet who is still waiting, at the same
-              rescue if there is one.
+              On adoption day, the new family claims a free brand starter voucher — releasing a
+              RM 70–90 Welcome Bounty to the rescuer — and meets who is next in line.
             </p>
             <a className="btn btn-main" href={homePath('my-dog-001')}>
               See what a family sees <ArrowRight size={20} aria-hidden="true" />
@@ -76,8 +76,11 @@ export function Hero({ onAddPhoto, shared, onHelp }: HeroProps) {
           </>
         ) : (
           <>
-            <p>They can pay for one thing that pet needs, from RM 8.</p>
-            <a className="btn btn-ink" href="#next">How it works</a>
+            <p>
+              Our Wait Model steers brand budgets to the pets most likely to wait past 100 days —
+              especially at 1–2 pet rescuers.
+            </p>
+            <a className="btn btn-ink" href="#bounties">See Welcome Bounties</a>
           </>
         )}
       </div>
@@ -104,10 +107,10 @@ export function Hero({ onAddPhoto, shared, onHelp }: HeroProps) {
           </h2>
           <p>
             That’s people listing one or two pets, against {pct(last(rescuers).longShare)} for those
-            listing ten or more. They’re who this is for.
+            listing ten or more. They’re who our Welcome Bounties are built to fund.
           </p>
-          <a className="btn btn-main" href="#next">
-            See who’s next
+          <a className="btn btn-main" href="#bounties">
+            See how bounties reach them
           </a>
         </div>
       </div>

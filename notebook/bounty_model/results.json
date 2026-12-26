@@ -1,0 +1,29 @@
+{
+  "rows": 14993,
+  "rescuers": 5595,
+  "budgetShare": 0.2,
+  "fundedListings": 2999,
+  "unseenRescuerAuc": 0.7586,
+  "threshold": 0.457,
+  "policies": {
+    "random": {
+      "longWaitShare": 0.2799,
+      "smallRescuerShare": 0.3601,
+      "liftVsRandom": 1.0
+    },
+    "oldest": {
+      "longWaitShare": 0.3971,
+      "smallRescuerShare": 0.5085,
+      "liftVsRandom": 1.42
+    },
+    "waitModel": {
+      "longWaitShare": 0.5749,
+      "smallRescuerShare": 0.6582,
+      "liftVsRandom": 2.05
+    }
+  },
+  "gain95": [
+    0.2691,
+    0.3208
+  ]
+}

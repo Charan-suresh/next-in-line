@@ -68,9 +68,9 @@ strong { font-weight: 700; }
 .head { display: grid; gap: 14px; margin-bottom: clamp(28px, 3.6vw, 44px); }
 
 /* A paw for a pointer, rose over anything you can press. Text fields keep the text cursor. */
-html { cursor: url('/cursor/paw.png') 16 3, auto; cursor: image-set(url('/cursor/paw.png') 1x, url('/cursor/paw@2x.png') 2x) 16 3, auto; }
+html { cursor: url('./assets/cursor/paw.png') 16 3, auto; cursor: image-set(url('./assets/cursor/paw.png') 1x, url('./assets/cursor/paw@2x.png') 2x) 16 3, auto; }
 a, button, summary, label, select, input:is([type='checkbox'], [type='range'], [type='date']) {
-  cursor: url('/cursor/paw-press.png') 16 3, pointer; cursor: image-set(url('/cursor/paw-press.png') 1x, url('/cursor/paw-press@2x.png') 2x) 16 3, pointer;
+  cursor: url('./assets/cursor/paw-press.png') 16 3, pointer; cursor: image-set(url('./assets/cursor/paw-press.png') 1x, url('./assets/cursor/paw-press@2x.png') 2x) 16 3, pointer;
 }
 
 /* Controls */
@@ -300,7 +300,63 @@ input[type='checkbox'] { width: 24px; height: 24px; margin: 0; accent-color: var
 .queue-text { display: grid; width: calc(var(--u) * 13); margin-inline: -40px; height: 110px; padding-top: 16px; align-content: start; justify-items: center; line-height: 1.3; }
 .queue-text strong { font: 900 28px/1.05 var(--display); white-space: nowrap; }
 .queue-text > span { font-weight: 600; }
+.queue-bounty { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--night); color: var(--white); margin-top: 2px; white-space: nowrap; }
 .queue-text em { font-style: normal; font-size: 15px; font-weight: 600; color: var(--rose-deep); text-decoration: underline; text-underline-offset: 3px; }
+
+/* B2B Welcome Home Bounties & fraud guard */
+.bounty-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(28px, 4.5vw, 64px); align-items: start; }
+.bounty-pick, .bounty-right { display: grid; gap: 22px; }
+.bounty-proof, .bounty-guard { display: grid; gap: 16px; padding: 26px 28px; background: var(--sky-pale); }
+.bounty-guard { background: var(--blush-pale); }
+.bounty-proof h3, .bounty-guard h3 { font: 900 24px/1.15 var(--display); }
+.bounty-bars { display: grid; gap: 14px; }
+.bounty-bars li { display: grid; gap: 6px; }
+.bounty-bars li > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 15px; }
+.bar-track { height: 14px; background: var(--white); overflow: hidden; }
+.bar-track span { display: block; height: 100%; background: var(--sky-deep); }
+.bar-track span.bar-main { background: var(--night); }
+.bounty-guard .seg { justify-self: start; flex-wrap: wrap; }
+.guard-result { display: grid; gap: 10px; padding: 16px 18px; background: var(--white); border-left: 5px solid var(--night); }
+.guard-result.is-released { border-left-color: var(--night); }
+.guard-result.is-held { border-left-color: var(--rose); }
+.guard-result.is-blocked { border-left-color: var(--rose-deep); background: #fff5f8; }
+.guard-head { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; }
+.guard-head svg { flex: none; margin-top: 2px; color: var(--night); }
+.guard-result.is-blocked .guard-head svg, .guard-result.is-held .guard-head svg { color: var(--rose-deep); }
+.guard-checks { display: grid; gap: 6px; font-size: 14.5px; }
+.guard-checks li { display: flex; align-items: flex-start; gap: 8px; }
+.guard-checks li svg { flex: none; margin-top: 3px; }
+.guard-checks li.ok svg { color: var(--night); }
+.guard-checks li.fail svg { color: var(--rose-deep); }
+
+/* Family page voucher claim & bounty pill */
+.voucher-box { display: grid; gap: 12px; width: 100%; max-width: 48ch; padding: 20px 22px; background: var(--white); border-left: 5px solid var(--rose); }
+.voucher-kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--rose-deep); }
+.voucher-box h3 { font: 900 24px/1.12 var(--display); }
+.voucher-code { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--night); }
+.bounty-pill { display: inline-flex; align-items: flex-start; gap: 10px; padding: 10px 14px; background: var(--white); font-size: 15px; line-height: 1.4; }
+.bounty-pill svg { flex: none; margin-top: 2px; color: var(--night); }
+
+/* Listing bounty embed widget */
+.bounty-embed { display: grid; gap: 12px; width: 100%; max-width: 100vw; padding: 14px; min-height: 100vh; align-content: space-between; background: var(--night); color: var(--white); overflow: hidden; }
+.bounty-embed-top { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: start; }
+.bounty-embed-top img { width: 76px; height: 76px; object-fit: cover; object-position: 50% 25%; }
+.bounty-embed-top > div { min-width: 0; }
+.bounty-embed-kicker { font-size: 12px; font-weight: 700; color: var(--blush); text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 3px; }
+.bounty-embed h1 { font-size: 21px; line-height: 1.05; margin-bottom: 5px; }
+.bounty-embed p { font-size: 13.5px; line-height: 1.35; overflow-wrap: break-word; }
+.bounty-embed-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bounty-embed-actions .btn { min-height: 40px; padding: 7px 14px; font-size: 14px; }
+.bounty-embed-actions .btn-main { background: var(--blush); color: var(--ink); }
+.bounty-embed-actions .btn-main:hover { background: var(--white); }
+
+/* Economics B2B bounty panel */
+.bounty-econ { display: grid; gap: 20px; margin-bottom: 24px; padding: 28px; background: var(--sky-pale); }
+.bounty-econ-head { display: grid; gap: 8px; }
+.bounty-econ-head h3 { font: 900 26px/1.15 var(--display); }
+.bounty-econ-head strong { font-size: 24px; color: var(--night); }
+.bounty-econ .cost-inputs { margin-bottom: 0; }
+.bounty-econ .fine { max-width: 86ch; color: var(--ink); }
 
 /* Care pack */
 .pack { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: clamp(24px, 3vw, 48px); align-items: start; }
@@ -628,7 +684,7 @@ main > .night:last-child { min-height: 60svh; }
   .queue-text { justify-self: start; justify-items: start; width: auto; height: auto; margin: 0; padding: 12px 0; }
   .shots-out, .shots-empty { min-height: 0; }
   .shots-empty { min-height: 220px; }
-  .studio, .shots-tool, .tool, .embed, .cost-inputs, .own, .next { grid-template-columns: minmax(0, 1fr); }
+  .studio, .shots-tool, .tool, .embed, .cost-inputs, .own, .next, .bounty-grid { grid-template-columns: minmax(0, 1fr); }
   .evidence { grid-template-columns: minmax(0, 1fr); gap: 48px; }
   .evidence article { grid-template-rows: none; grid-row: auto; }
 }

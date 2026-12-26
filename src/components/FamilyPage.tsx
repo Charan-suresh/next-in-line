@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Heart, House, PawPrint } from 'lucide-react';
+import { Check, Heart, House, PawPrint, ShieldAlert, ShieldCheck, Ticket } from 'lucide-react';
 import { SHELTER_PETS } from '../data/shelterPets';
+import { bountyForPet, evaluateBountyClaim, type BountyClaimVerdict } from '../lib/bounty';
 import { type AnalyzedPetPhoto, analyzeUploadedFile, petPhoto } from '../lib/imageBrowser';
+import { rm } from '../lib/money';
 import { type FamilyLink, nextInLine } from '../lib/nextInLine';
 import { useGifts, useMonthly } from '../lib/saved';
 import { homePath, nextMessage } from '../lib/share';
@@ -17,7 +19,7 @@ interface FamilyPageProps {
   link?: FamilyLink;
 }
 
-/** What a family opens after adopting: their pet is home, and this is who's next. */
+/** What a family opens after adopting: claim their brand voucher (releasing the bounty) and meet who's next. */
 export function FamilyPage({ home, link }: FamilyPageProps) {
   const linked = useLinkedPet(link?.code ?? '');
   const example = useMemo(() => {
@@ -29,6 +31,11 @@ export function FamilyPage({ home, link }: FamilyPageProps) {
   const same = link?.code ? true : Boolean(example?.sameRescuer);
   const name = home?.name ?? link?.homeName ?? '';
 
+  const homeBounty = useMemo(() => (home ? bountyForPet(home) : null), [home]);
+  const nextBounty = useMemo(() => (pet ? bountyForPet(pet) : null), [pet]);
+  const [claimVerdict, setClaimVerdict] = useState<BountyClaimVerdict | null>(null);
+  const [claimedAlready, setClaimedAlready] = useState(false);
+
   const gifts = useGifts();
   const monthly = useMonthly();
   const [photo, setPhoto] = useState<AnalyzedPetPhoto | null>(() => (home ? petPhoto(home) : null));
@@ -39,6 +46,36 @@ export function FamilyPage({ home, link }: FamilyPageProps) {
   useEffect(() => {
     document.title = `${name} is home | Next in Line`;
   }, [name]);
+
+  function claimVoucher() {
+    if (!home || !homeBounty?.eligible) return;
+    const verdict = evaluateBountyClaim({
+      bountyRm: homeBounty.bountyRm,
+      adopterVoucherScanned: true,
+      alreadyClaimed: claimedAlready,
+      listingAgeDays: Math.max(14, home.daysWaiting),
+      rescuerClaimsLast7Days: 0,
+      claimSeconds: 15,
+      pointerMoved: true,
+    });
+    setClaimVerdict(verdict);
+    if (verdict.status === 'released') setClaimedAlready(true);
+  }
+
+  function simulateFakeClaim() {
+    if (!homeBounty?.eligible) return;
+    setClaimVerdict(
+      evaluateBountyClaim({
+        bountyRm: homeBounty.bountyRm,
+        adopterVoucherScanned: true,
+        alreadyClaimed: false,
+        listingAgeDays: 1,
+        rescuerClaimsLast7Days: 4,
+        claimSeconds: 1,
+        pointerMoved: false,
+      }),
+    );
+  }
 
   return (
     <>
@@ -73,6 +110,63 @@ export function FamilyPage({ home, link }: FamilyPageProps) {
                     ? `${pet.shelterName} looked after ${name} until you came. ${pet.name} is still there.`
                     : `${pet.name} is with another rescuer, ${pet.shelterName}, and still needs what ${name} has now.`}
                 </p>
+
+                {home && homeBounty?.eligible && homeBounty.brand && (
+                  <div className="voucher-box">
+                    <p className="voucher-kicker">
+                      <Ticket size={18} aria-hidden="true" /> {homeBounty.brand.name} ·{' '}
+                      {homeBounty.brand.category}
+                    </p>
+                    <h3>{homeBounty.brand.voucherLabel}</h3>
+                    <p>
+                      Claiming your free starter voucher confirms {name}’s handover and releases a{' '}
+                      <strong>{rm(homeBounty.bountyRm)} Welcome Home Bounty</strong> to{' '}
+                      {home.shelterName}.
+                    </p>
+                    <div className="actions">
+                      <button
+                        type="button"
+                        className="btn btn-main"
+                        onClick={claimVoucher}
+                      >
+                        <Ticket size={18} aria-hidden="true" />
+                        {claimedAlready
+                          ? `Try claiming ${homeBounty.voucherCode} again`
+                          : `Claim free voucher & release ${rm(homeBounty.bountyRm)}`}
+                      </button>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={simulateFakeClaim}
+                      >
+                        Test fake-claim block
+                      </button>
+                    </div>
+                    {claimVerdict && (
+                      <div className={`guard-result is-${claimVerdict.status}`} role="status">
+                        <p className="guard-head">
+                          {claimVerdict.status === 'released' ? (
+                            <ShieldCheck size={18} aria-hidden="true" />
+                          ) : (
+                            <ShieldAlert size={18} aria-hidden="true" />
+                          )}
+                          <strong>{claimVerdict.summary}</strong>
+                        </p>
+                        {claimVerdict.status === 'released' && (
+                          <p className="voucher-code">
+                            <Check size={16} aria-hidden="true" /> Demo voucher code:{' '}
+                            <strong>{homeBounty.voucherCode}</strong> (worth{' '}
+                            {rm(homeBounty.brand.voucherValueRm)})
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    <p className="fine">
+                      {homeBounty.brand.name} is an invented example partner. No real voucher or
+                      payout is processed in this demo.
+                    </p>
+                  </div>
+                )}
               </div>
               <div className="family-next">
                 <p className="lead">
@@ -81,6 +175,15 @@ export function FamilyPage({ home, link }: FamilyPageProps) {
                     : `${pet.name} has just started waiting.`}
                 </p>
                 <p>{pet.story}</p>
+                {nextBounty?.eligible && nextBounty.brand && (
+                  <p className="bounty-pill">
+                    <Ticket size={18} aria-hidden="true" />
+                    <span>
+                      Carries a <strong>{rm(nextBounty.bountyRm)} {nextBounty.brand.name}</strong>{' '}
+                      Welcome Bounty for whoever adopts {pet.name}
+                    </span>
+                  </p>
+                )}
                 <div className="actions">
                   <button
                     type="button"

@@ -1,61 +1,49 @@
-# Next in Line
+# Next in Line — Welcome Home Bounties & Adoption-Day Handoff
 
-When a pet is adopted, its new family is asked to help the pet who is still waiting.
+One pet goes home. A pet brand pays their rescuer. Another pet is next in line.
 
-A zero-server-inference digital fundraising prototype built for **PetFinder.my – AI Fur Good** (Kaggle Hackathon).
+A plugin-first, zero-server-inference digital fundraising system built for **PetFinder.my – AI Fur Good** (Kaggle Hackathon).
 
-## What It Does
-**Next in Line** is the lead. When a pet goes home, the rescuer taps “Adopted!” and sends the family a link. The page says “Kopi is home. Shadow is next.” and lets them pay for one thing Shadow needs (demo checkout).
+## The Core Mechanism
+PetFinder.my averages roughly ~412 adoptions/month (~89,000 over 18 years). Pure adopter micro-gifts hit a hard volume ceiling (~RM 400–800/month). **Next in Line** unlocks B2B pet-brand customer-acquisition budgets (RM 50–150 CPA that pet-food, vet-clinic and pet-insurance brands already spend to win a new pet household) and routes them directly to the rescuers who wait longest:
 
-- **Who is next** (`src/lib/nextInLine.ts`): another pet from the same rescuer if there is one, otherwise any waiting pet. Pets past 100 days go first, longest first. The long-wait model orders the rest.
-- **Does the model help?** On 7,593 past adoptions from 911 unseen rescuers, 33% of its picks were still listed after 100 days, against 22% for a random pet from the same rescuer (gain 9 to 13 points, 95% interval) and 29% for the oldest. The data has no listing dates, so each rescuer's pets were treated as listed together ([script](notebook/next_model/next_model.py), [results](notebook/next_model/results.json)).
-- **Links:** `/home/<pet id>/` for the example pets, each with its own chat preview. A rescuer's own pets use `/#home=<name>&pet=…`, which holds the next pet's whole page in the link, so there is no server.
-- **For PetFinder.my:** `/?embed=next&home=<pet id>` is a card for the page a family sees when an adoption goes through. It shows the example pets; a live version would need the host's listings.
+1. **ML-Targeted Welcome Home Bounties (`src/lib/bounty.ts`, `src/components/BountyPool.tsx`):**
+   - Our browser-side Wait Model (`AUC 0.785` with cover photo, `0.763` tabular on unseen rescuers) flags the top 20% of listings most likely to wait past 100 days (threshold `0.457`) — plus any pet already past 100 days.
+   - On **14,993 historical PetFinder.my listings across 5,595 unseen rescuers**, funding the top 20% via our Wait Model directs **57.5%** of bounties to true >100-day pets vs **28.0%** random (**2.05× lift**, 95% rescuer-clustered CI **+26.9 to +32.1 pp**) and sends **65.8%** of bounties to **1–2 pet individual rescuers** vs **36.0%** random ([script](notebook/bounty_model/bounty_model.py), [results](notebook/bounty_model/results.json)).
+2. **Adoption-Day Voucher Claim & Two-Party Fraud Guard (`src/components/FamilyPage.tsx`, `src/lib/bounty.ts`):**
+   - When a pet goes home, the rescuer sends one link (`/home/<pet id>/` for example pets, or zero-server `/#home=<name>&pet=...` for a rescuer's own pets).
+   - The adopting family claims a free brand starter voucher (from invented demo partners *PawsVet Clinic*, *KibbleCare MY*, or *FurShield MY*), releasing a **RM 70–90 Welcome Home Bounty** to the rescuer.
+   - Clicking "Adopted" alone pays nothing: `evaluateBountyClaim()` requires adopter voucher redemption plus duplicate-listing locks, minimum listing age (≥3 days), weekly claim velocity checks, and human cadence validation.
+3. **Next-in-Line Handoff (`src/lib/nextInLine.ts`, `src/components/NextInLine.tsx`):**
+   - On the same page, the adopting family meets the highest-risk pet still waiting at that rescue (or longest-waiting overall) and can optionally fund a specific RM 8–35 care item or monthly pledge (`CarePack`).
+   - Across **7,593 past adoptions from 911 unseen rescuers**, Wait-Model ordering picked a >100-day pet **33.3%** of the time vs **22.4%** random (+9 to +13 pp, 95% CI) and **29.0%** oldest-first ([script](notebook/next_model/next_model.py), [results](notebook/next_model/results.json)).
+4. **PetFinder.my Drop-In Plugins (`src/components/Embed.tsx`):**
+   - **Adoption-Day Plugin** (`/?embed=next&home=<pet id>`): 1-line `<iframe>` for PetFinder.my's adoption confirmation screen showing the starter voucher + next-in-line handoff.
+   - **Listing Bounty Badge** (`/?embed=bounty&pet=<pet id>`): 1-line `<iframe>` below long-waiting PetFinder.my listings showing the active Welcome Bounty + Care Pack link.
+   - **Zero-Server Rescuer Tools (`/#rescuers`):** Private in-browser DINOv2-small Photo Picker (catches spoiled/blurry shots 75% of the time), zero-server `#pet=` listing builder, and listing wait-outlook tester.
+5. **Evidence & Unit Economics (`/#evidence`):**
+   - Full unseen-rescuer validation across all models plus an interactive Malaysian unit-economics calculator comparing **B2B Welcome Bounties** (~RM 10,670/month at 50% coverage × 65% voucher claim × RM 80 across ~412 monthly adoptions), adopter micro-gifts, and ordinary visitor donations (with Stripe MY `3% + RM 1` vs DuitNow QR `0.5%` fees and ~RM 12/month static hosting).
 
-The site was called PawTwin until December 2026. The folder, storage keys and Kaggle notebooks keep that name.
-
-The home page is for givers (1, 2, 3, 4, 5). Rescuer tools (6, 7, 8, 9) and evidence and costs (10) have their own pages, reached at `/#rescuers` and `/#evidence`. `src/lib/pages.ts` maps each section to its page.
-
-1. **Dot field:** 14,993 dots, one per pet in the Adoption Prediction dataset. The 4,197 still listed after 100 days draw the dog. Scrolling regroups the dots by wait, photos and rescuer size.
-2. **Twin finder:** Add a pet photo and the photo model matches it to the rescue that looks most like it, and, once 50 or more pets are listed, moves up those likely to wait over 100 days (that push was tested on line-ups of 50, and with six pets it could outvote the photo). Until the model has loaded, pets are matched by average colour. The photo's own 96 × 96 pixels rearrange into the twin. Photos never leave the device.
-3. **Photo appeal:** A DINOv2-small encoder with a ridge head runs in a web worker and places the photo in one of three broad groups. It loads only when a visitor adds a photo or asks for a reading (about 28 MB, then cached).
-4. **Care checkout (simulated):** Fund specific needs (RM 8–35), see the gateway fee and what reaches the rescuer, and download a twin card (RM 9).
-   - **Monthly until home (simulated):** A visitor can give RM 10, 20 or 35 a month to one pet. It ends on adoption day, or sooner if they stop. Demo buttons skip ahead a month or send the pet home. Monthly gifts are by card, because FPX doesn't support recurring payments.
-   - **WhatsApp sharing:** Any demo twin can be shared with a message and a link to `/twin/<pet id>/`. The build writes one page per rescue there so chat apps can preview the pet. Build with `SITE_URL=https://your-site npm run build`, or the previews have no picture.
-5. **Guess who's talking:** A free game that counts sponsor meals, with a behavioural bot check. Meals are held until the check has seen three answers.
-6. **Photo picker for rescuers:** Add up to eight photos of one pet and the photo model puts them in order, on the device. It says so when the leaders are too close to call.
-7. **Add a pet:** A rescuer fills in one form and gets a page people can give through (demo checkout), a link and a widget. There is no server: the listing and a photo of about 7 KB are packed into the link after `#pet=`, a part browsers never send. `src/lib/listing.ts` checks every field before showing it. Gifts are counted only on the giver's own device.
-8. **Listing tester for rescuers:** Shows how the model's 100-day estimate differs for past listings with more photos or longer stories, and says that this may not be the cause.
-9. **Embed widgets:** besides the “next in line” card above, `/?embed=twin` puts the whole twin finder on another site: photo in, twin out, then a link to give. It matches the six example rescues; a live version would need the host's listings. `/?embed=<pet id>` renders a small card for any site's iframe, linking back to `/?pet=<pet id>#help`. A rescuer's own pet uses `/?embed=own#pet=…`.
-10. **Evidence and costs:** Validation results for all four models, including where they fall short, and a low, middle and high estimate of what would reach rescuers, with sources and adjustable numbers. It also shows what asking new families could add: about RM 1,840 per 1,000 families if one in ten gave RM 20. One in ten is our guess, based on what US shelter staff report. Nobody in Malaysia has been asked yet.
-
-> **Important:** All shelter profiles, donations, and sponsor payouts in this demo are **synthetic / simulated**. No live PetFinder.my data is scraped or queried.
+> **Disclosure:** All 6 demo rescues, their rescuers, the 3 brand partners (*PawsVet Clinic*, *KibbleCare MY*, *FurShield MY*), vouchers, and checkouts are **synthetic / simulated**. Portraits are AI-generated. All ML models, backtests, and the 14,993-dot field come strictly from PetFinder.my's official Kaggle competition datasets; nothing is scraped from live PetFinder.my.
 
 ## Quick Start
 ```bash
 npm install
 npm run dev      # Start local dev server
-npm test         # Run unit tests (Vitest)
+npm test         # Run unit tests (Vitest, 13 suites / 63 tests)
 npm run typecheck
 npm run build    # Production static bundle -> dist/
 ```
 
-## Companion Training Script
-`python notebook/build_notebook.py` builds the public Kaggle notebook, which trains and tests every model, photo models included. On rescuers they have not seen:
+## Public Kaggle ML Pipeline
+`python notebook/build_notebook.py` builds `notebook/pawtwin_training.ipynb` (published at `charans007/next-in-line-ai-fur-good-ml-pipeline`), which reproduces every model and policy backtest end-to-end on the Kaggle competition datasets:
 
-| Model | Result | Compared with |
+| Component | Key Result (Unseen Rescuers / Out-of-Fold) | Baseline Comparison |
 |---|---|---|
-| Long wait ([script](notebook/wait_model/wait_model.py)) | AUC 0.785 once the pet's photo has been read, 0.763 before that; 0.761 and 0.729 if the optional questions are skipped | 0.702 for the first version |
-| Twin ([script](notebook/twin_model/twin_model.py)) | 28.7% of picks from 50 pets share species, main colour and fur length | 8.1% at random, 8.1% for average colour |
+| Wait Model ([script](notebook/wait_model/wait_model.py)) | AUC **0.785** with cover photo (**0.763** tabular) | 0.702 first version |
+| Bounty Allocation ([script](notebook/bounty_model/bounty_model.py)) | **57.5%** >100-day pets, **65.8%** small rescuers (**2.05×**) | 28.0% / 36.0% random |
+| Next-in-Line ([script](notebook/next_model/next_model.py)) | **33.3%** >100-day pets picked | 22.4% random, 29.0% oldest |
+| Photo Appeal ([script](notebook/train_photo_model.py)) | DINOv2-small RMSE **17.84** (-13.4% vs mean) | 20.59 mean baseline |
+| Spoiled-Photo Detector ([script](notebook/train_photo_faults.py)) | **75.2%** good original ranked #1 | 16.7% random, 6.0% appeal alone |
 
-Both read photo features made once by [photo_features.py](notebook/photo_features/photo_features.py). They train on Kaggle; each folder holds its settings and `results.json`.
-
-See [notebook/train_pawtwin_models.py](notebook/train_pawtwin_models.py) for the reproducible 5-fold cross-validation pipeline covering:
-- Pawpularity regression (Ridge baseline vs. HistGradientBoosting)
-- Long-Stay Risk (>100 days), first version, now only a baseline
-- Behavioral bot/click-farm detector on synthetic human vs. bot telemetry
-
-### Photo-appeal model
-[notebook/train_photo_model.py](notebook/train_photo_model.py) compares image encoders with simple baselines on 9,912 Pawpularity photos. It runs on Kaggle through `notebook/photo_model/`, with its output saved as `notebook/photo_model/results.json`. DINOv2-small reached RMSE 17.84 against 20.59 for guessing the average (13.4% lower, 95% interval 12.3–14.5%). `python notebook/export_photo_model.py` copies the encoder and head into the site.
-
-`python notebook/export_pet_field.py` writes the aggregate counts behind the dot field to `src/data/petField.json`. It exports counts only, with no row-level data.
+*(The folder, storage keys, and Kaggle kernel slug retain the original `pawtwin` name from earlier in development.)*

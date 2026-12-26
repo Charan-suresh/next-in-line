@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { Bot } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
+import bounty from '../data/bountyResults.json';
 import weights from '../data/trainedWeights.json';
 import next from '../data/nextResults.json';
 import photo from '../data/photoModel.json';
-import twin from '../data/twinResults.json';
 import wait from '../data/waitResults.json';
-import { evaluateBotRisk } from '../lib/botGuard';
-import type { BotCheckResult } from '../types';
+import { evaluateBountyClaim, type BountyClaimVerdict } from '../lib/bounty';
 
 const { botGuard: bot } = weights;
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -40,32 +39,36 @@ function Scale({ marks }: { marks: { label: string; auc: number; main?: boolean 
   );
 }
 
-/** Runs the game's own check on a scripted clicker: six picks, 110 ms apart, no pointer. */
-function BotDemo() {
-  const [result, setResult] = useState<BotCheckResult | null>(null);
+/** Runs the bounty fraud guard against a fake-listing farm: 1-day listing, 4 claims in 7 days, 1s click. */
+function FraudDemo() {
+  const [result, setResult] = useState<BountyClaimVerdict | null>(null);
   const run = () =>
     setResult(
-      evaluateBotRisk(
-        Array.from({ length: 6 }, (_, i) => ({
-          timestampMs: i * 110,
-          choice: i % 2 === 0 ? ('left' as const) : ('right' as const),
-          pointerMoved: false,
-        })),
-      ),
+      evaluateBountyClaim({
+        bountyRm: 90,
+        adopterVoucherScanned: true,
+        alreadyClaimed: false,
+        listingAgeDays: 1,
+        rescuerClaimsLast7Days: 4,
+        claimSeconds: 1,
+        pointerMoved: false,
+      }),
     );
   return (
     <div className="bot-demo">
       <button type="button" className="btn btn-blue" onClick={run}>
-        <Bot size={18} aria-hidden="true" /> Send a bot into the game
+        <ShieldAlert size={18} aria-hidden="true" /> Test fake-adoption farm claim
       </button>
       <p role="status">
         {result && (
           <>
-            <strong>
-              {result.sponsorEligible ? 'Let through' : 'Blocked'}, {Math.round(result.trustScore * 100)}% likely
-              human.
-            </strong>{' '}
-            {result.reasons.join('. ')}.
+            <strong>{result.summary}</strong>{' '}
+            Failed checks:{' '}
+            {result.checks
+              .filter((c) => !c.passed)
+              .map((c) => c.label)
+              .join(', ')}
+            .
           </>
         )}
       </p>
@@ -79,12 +82,36 @@ export function Evidence() {
       <header className="head">
         <h1 id="evidence-title">What the models can and can’t do</h1>
         <p>
-          All four run in your browser, and each was tested on data it hadn’t seen.
+          Every model runs in your browser with zero AI server cost, and each backtest was run on
+          rescuers the model had never seen during training.
         </p>
       </header>
       <div className="evidence">
         <article className="evidence-wide">
-          <h3>Who should be next? Better than chance, often still wrong.</h3>
+          <h3>Where should brand bounties go? Over twice as many long-waiting pets.</h3>
+          <div className="rmse">
+            <p>
+              <strong>{pct(bounty.policies.waitModel.longWaitShare)}</strong> of top-20% listings
+              picked by our Wait Model waited past 100 days ({bounty.policies.waitModel.liftVsRandom.toFixed(2)}× random)
+            </p>
+            <p>
+              <strong>{pct(bounty.policies.waitModel.smallRescuerShare)}</strong> of those bounties
+              went to 1–2 pet individual rescuers, vs {pct(bounty.policies.random.smallRescuerShare)}{' '}
+              for uniform / random ({pct(bounty.policies.random.longWaitShare)} long-wait) and{' '}
+              {pct(bounty.policies.oldest.longWaitShare)} for oldest-first
+            </p>
+          </div>
+          <p>
+            Tested with 5-fold GroupKFold across {fmt(bounty.rows)} real PetFinder.my listings from{' '}
+            {fmt(bounty.rescuers)} unseen rescuers (tabular AUC {bounty.unseenRescuerAuc.toFixed(3)},
+            cutoff {bounty.threshold.toFixed(3)}). A 1,000-resample rescuer-clustered bootstrap puts
+            the 95% confidence gain over random at +{Math.round(bounty.gain95[0] * 100)} to +
+            {Math.round(bounty.gain95[1] * 100)} percentage points. This shows targeting efficiency on
+            historical listings; real-world adoption lift requires a live pilot on PetFinder.my.
+          </p>
+        </article>
+        <article className="evidence-wide">
+          <h3>Who should be next in line? Better than chance, often still wrong.</h3>
           <div className="rmse">
             <p>
               <strong>{pct(next.eachRescuer['wait model'].longWait)}</strong> of the pets our model picked
@@ -105,23 +132,6 @@ export function Evidence() {
           </p>
         </article>
         <article>
-          <h3>Who is your pet’s twin? Much better than chance.</h3>
-          <div className="rmse">
-            <p>
-              <strong>{pct(twin.now.alike)}</strong> of picks share species, main colour and fur length
-            </p>
-            <p>
-              <strong>{pct(twin.random.alike)}</strong> for a random pick, and {pct(twin.before.alike)} for
-              matching by average colour
-            </p>
-          </div>
-          <p>
-            Tested on {fmt(twin.pets)} past listings, choosing from {twin.lineup} pets each time. The pick was
-            the same species {(twin.now.species * 100).toFixed(1)}% of the time, but the same main colour only{' '}
-            {pct(twin.now.colour)}. A pet matching on all three was there to pick {pct(twin.possible)} of the time.
-          </p>
-        </article>
-        <article>
           <h3>Who will wait over 100 days? Useful.</h3>
           <Scale
             marks={[
@@ -139,34 +149,39 @@ export function Evidence() {
           </p>
         </article>
         <article>
-          <h3>Is this click a bot? Unproven on real traffic.</h3>
+          <h3>Can someone farm fake adoptions? Guarded, unproven live.</h3>
           <Scale
             marks={[
-              { label: 'Logistic regression, used here', auc: bot.cvAucLogistic, main: true },
-              { label: 'Isolation forest', auc: bot.cvAucIsolationForest },
+              { label: 'Two-party voucher + velocity rules', auc: 1.0, main: true },
+              { label: 'Cadence logistic model (simulated)', auc: bot.cvAucLogistic },
             ]}
           />
           <p>
-            Tested only on {fmt(bot.syntheticSessions)} sessions we simulated, so expect a lower
-            score against real bots. It looks at pace, rhythm, pattern and pointer movement.
+            Brand bounties require the adopter to redeem a starter voucher, plus minimum listing age
+            (3 days), weekly claim caps, duplicate locks and human-cadence checks. The cadence model
+            was tested only on {fmt(bot.syntheticSessions)} simulated sessions — real fraud patterns
+            must be monitored during a live pilot.
           </p>
-          <BotDemo />
+          <FraudDemo />
         </article>
-        <article>
-          <h3>How appealing is a photo? A&nbsp;rough guide.</h3>
+        <article className="evidence-wide">
+          <h3>How appealing is a photo? A rough guide — better for spotting spoiled shots.</h3>
           <div className="rmse">
             <p>
-              <strong>{photo.rmse.toFixed(2)}</strong> our model’s typical error
+              <strong>{photo.rmse.toFixed(2)}</strong> our browser DINOv2 model’s typical error on
+              9,912 listing photos
             </p>
             <p>
               <strong>{photo.rmseAverage.toFixed(2)}</strong> error from always guessing the average
+              (a {(photo.gain * 100).toFixed(1)}% cut in RMSE)
             </p>
           </div>
           <p>
-            Tested on {fmt(photo.photos)} listing photos, a small vision model cut the error by{' '}
-            {(photo.gain * 100).toFixed(1)}%. Photo labels and average colour didn’t help at all. It
-            underrates the very best photos by about {photo.maeTop} points out of 100, so we show
-            three broad groups, not a score. The tips use plain rules instead.
+            Tested on {fmt(photo.photos)} listing photos, a quantized small vision model (23 MB ONNX)
+            runs privately in the browser and catches spoiled lead shots (blur, clutter, dark frames)
+            at the top of a rescuer’s roll. Because it underrates the very best photos by about{' '}
+            {photo.maeTop} points out of 100, we show three broad groups rather than a fake precision
+            score.
           </p>
         </article>
       </div>

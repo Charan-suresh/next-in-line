@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DOWNLOAD_MB } from './PhotoAppeal';
+import { bountyEconomics } from '../lib/bounty';
 import { type Guess, INCOME, income, MYR_PER_USD, type PaymentRail } from '../lib/money';
 
 const TRAFFIC_USD_PER_GB = 0.12;
@@ -14,16 +15,28 @@ const ROWS = [
   ['Middle', INCOME.middle],
   ['High', INCOME.high],
 ] as const;
-/** 100 is our guess; the RM 20 matches the middle guess for visitors. */
-const FAMILIES: Guess = { givers: 100, giftRm: 20 };
+/** PetFinder.my averages ~412 adoptions/month (~89,000 over 18 years). */
+const PLATFORM_ADOPTIONS_MONTH = 412;
+/** 10% of 412 monthly adopters giving RM 20 ≈ 41 gifts/month. */
+const FAMILIES_MONTH: Guess = { givers: 41, giftRm: 20 };
 
 export function Economics() {
+  const [coverage, setCoverage] = useState(50);
+  const [claimRate, setClaimRate] = useState(65);
+  const [bountyRm, setBountyRm] = useState(80);
   const [givers, setGivers] = useState<number>(INCOME.middle.givers);
   const [gift, setGift] = useState<number>(INCOME.middle.giftRm);
   const [rail, setRail] = useState<PaymentRail>('stripe_my');
+
   const of = (guess: Guess) => income(guess, rail, HOSTING_RM);
   const longest = of(INCOME.high).total;
-  const families = income(FAMILIES, rail, 0);
+  const familiesMonth = income(FAMILIES_MONTH, rail, 0);
+  const brandPool = bountyEconomics({
+    monthlyAdoptions: PLATFORM_ADOPTIONS_MONTH,
+    bountyCoveragePct: coverage,
+    voucherClaimRatePct: claimRate,
+    avgBountyRm: bountyRm,
+  });
   const mine = of({ givers, giftRm: gift });
 
   return (
@@ -31,19 +44,81 @@ export function Economics() {
       <div className="costs">
         <header className="head">
           <h2 id="costs-title">
-            {tens(of(INCOME.low).reach)} to {tens(of(INCOME.high).reach)} could reach rescuers
+            About {tens(brandPool.reachRm)} a month from brand bounties — plus adopter &amp; visitor gifts
           </h2>
           <p>
-            For every 1,000 ordinary visitors in a month. Our middle guess is about{' '}
-            {tens(of(INCOME.middle).reach)}.
+            Adopter micro-gifts alone hit a ceiling because PetFinder.my averages roughly{' '}
+            {PLATFORM_ADOPTIONS_MONTH} adoptions a month (~89,000 over 18 years). Channeling pet-brand
+            customer-acquisition budgets into adoption-day Welcome Bounties breaks that ceiling.
           </p>
         </header>
 
+        <div className="bounty-econ">
+          <div className="bounty-econ-head">
+            <h3>1. Brand-funded Welcome Home Bounties (platform-wide, per month)</h3>
+            <p aria-live="polite">
+              <strong>{whole(brandPool.reachRm)}</strong> reaches rescuers across{' '}
+              <strong>{brandPool.fundedAdoptions}</strong> verified adoptions (after{' '}
+              {whole(brandPool.transferFeesRm)} transfer cost)
+            </p>
+          </div>
+          <div className="cost-inputs">
+            <label className="range" htmlFor="bounty-coverage">
+              <span>
+                Adoptions carrying a bounty <strong>{coverage}%</strong>
+              </span>
+              <input
+                id="bounty-coverage"
+                type="range"
+                min={20}
+                max={80}
+                step={5}
+                value={coverage}
+                onChange={(e) => setCoverage(Number(e.target.value))}
+              />
+            </label>
+            <label className="range" htmlFor="bounty-claim">
+              <span>
+                Adopters who claim the free voucher <strong>{claimRate}%</strong>
+              </span>
+              <input
+                id="bounty-claim"
+                type="range"
+                min={30}
+                max={90}
+                step={5}
+                value={claimRate}
+                onChange={(e) => setClaimRate(Number(e.target.value))}
+              />
+            </label>
+            <label className="range" htmlFor="bounty-rm">
+              <span>
+                Average brand bounty <strong>RM {bountyRm}</strong>
+              </span>
+              <input
+                id="bounty-rm"
+                type="range"
+                min={50}
+                max={120}
+                step={5}
+                value={bountyRm}
+                onChange={(e) => setBountyRm(Number(e.target.value))}
+              />
+            </label>
+          </div>
+          <p className="fine">
+            No real brand has signed on yet — these are realistic unit-economics estimates. Pet-food,
+            vet clinic and pet-insurance brands already spend RM 50–150 to win a new pet household;
+            here they pay only when a real adopter redeems a starter voucher.
+          </p>
+        </div>
+
         <div className="family-ask">
-          <h3>And if new families are asked?</h3>
+          <h3>2. Optional adoption-day gifts from new families</h3>
           <p>
-            If 100 of every 1,000 gave RM {FAMILIES.giftRm}, <strong>{tens(families.reach)}</strong> would
-            reach rescuers.
+            If 10% of ~{PLATFORM_ADOPTIONS_MONTH} monthly adopters give RM {FAMILIES_MONTH.giftRm} to
+            whoever is next in line, about <strong>{tens(familiesMonth.reach)}</strong> a month
+            reaches rescuers — a helpful bonus, not enough on its own.
           </p>
           <p className="fine">
             One in ten is our guess, and nobody in Malaysia has been asked yet. Staff at US shelters{' '}
@@ -54,7 +129,7 @@ export function Economics() {
           </p>
         </div>
 
-        <h3 className="guesses-title">Everyone else who visits</h3>
+        <h3 className="guesses-title">3. Direct care gifts (per 1,000 ordinary visitors)</h3>
         <ul className="guesses">
           {ROWS.map(([name, guess]) => {
             const { total, fees, reach } = of(guess);
@@ -89,7 +164,7 @@ export function Economics() {
         </ul>
 
         <div className="guess-own">
-          <h3>Try your own numbers</h3>
+          <h3>Try your own visitor numbers</h3>
           <p aria-live="polite">
             <strong>{whole(mine.reach)}</strong> of {whole(mine.total)} would reach rescuers.
           </p>
@@ -158,8 +233,8 @@ export function Economics() {
           from January 2027. Other providers may charge differently. Hosting is about US${HOSTING_USD.toFixed(2)} a month at RM {MYR_PER_USD} to the
           dollar. Most of that is everyone downloading the {DOWNLOAD_MB} MB photo model at an
           assumed US${TRAFFIC_USD_PER_GB} per GB, and some hosts don’t charge for traffic. The
-          models run in the visitor’s browser, so there is no AI server to pay for. Money from meal sponsors and
-          monthly gifts would be extra and isn’t counted. Repeat billing adds 0.7% to the card fee.
+          models run in the visitor’s browser, so there is no AI server to pay for. Monthly care
+          gifts would be extra and aren’t counted above. Repeat billing adds 0.7% to the card fee.
         </p>
       </div>
     </section>

@@ -1,18 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, PawPrint } from 'lucide-react';
 import { SHELTER_PETS } from './data/shelterPets';
-import { rankTwins } from './lib/scoring';
-import { readPhoto } from './lib/photoModel';
 import type { PetLook } from './lib/twinModel';
-import { type AnalyzedPetPhoto, analyzeUploadedFile, SAMPLE_PHOTOS } from './lib/imageBrowser';
+import { type AnalyzedPetPhoto, analyzeUploadedFile } from './lib/imageBrowser';
 import { Cutout } from './components/Cutout';
 import { DayCount } from './components/DayCount';
 import { Hero } from './components/Hero';
+import { BountyPool } from './components/BountyPool';
 import { NextInLine } from './components/NextInLine';
-import { TwinStudio } from './components/TwinStudio';
 import { WaitingLine } from './components/WaitingLine';
 import { CarePack } from './components/CarePack';
-import { WhoAmI } from './components/WhoAmI';
 import { AddPet } from './components/AddPet';
 import { PhotoPicker } from './components/PhotoPicker';
 import { RescuerTool } from './components/RescuerTool';
@@ -24,7 +21,6 @@ import { type Page, pageOf, TITLES } from './lib/pages';
 import { useGifts, useMonthly, useOwnPets } from './lib/saved';
 import { sharedPetId } from './lib/share';
 import { Staying } from './components/MonthlyGift';
-import type { Species } from './types';
 
 /** Sections on another page are reached through the address, so Back works. */
 function scrollTo(id: string) {
@@ -36,18 +32,17 @@ function scrollTo(id: string) {
 const SHADOW = SHELTER_PETS.find((p) => p.id === 'my-dog-003')!;
 
 const NAV = [
-  ['next', 'How it works'],
-  ['twin', 'Find a twin'],
+  ['bounties', 'Welcome bounties'],
+  ['next', 'Adoption day'],
   ['waiting', 'Who’s waiting'],
-  ['play', 'Play'],
   ['rescuers', 'For rescuers'],
   ['evidence', 'Evidence and costs'],
 ] as const;
 
 /** Sections without their own link light up their neighbour's. */
 const PART_OF: Record<string, string> = {
-  help: 'twin',
-  staying: 'twin',
+  help: 'waiting',
+  staying: 'waiting',
   add: 'rescuers',
   listing: 'rescuers',
   embed: 'rescuers',
@@ -121,27 +116,21 @@ function linkedPet(): string {
 const SHARED = SHELTER_PETS.find((p) => p.id === sharedPetId(window.location.pathname));
 
 export default function App() {
-  const { funded, raised, meals, give, addMeals } = useGifts();
+  const { funded, raised, give } = useGifts();
   const monthly = useMonthly();
   const given = raised + monthly.total;
   const { own, kept, save, setHome, remove } = useOwnPets();
   const [picked, setPicked] = useState<string[]>([]);
   const { page, seen } = usePage();
   const here = useSectionInView(page);
-  const [photo, setPhoto] = useState<AnalyzedPetPhoto>(SAMPLE_PHOTOS[0]);
-  /** What the photo model saw in an added photo; samples were read in advance. */
-  const [read, setRead] = useState<PetLook | null>(null);
-  const [checking, setChecking] = useState(false);
+  const [photo, setPhoto] = useState<AnalyzedPetPhoto | null>(null);
+  const [photoError, setPhotoError] = useState('');
   const [ownLooks, setOwnLooks] = useState<Record<string, PetLook>>({});
   const pets = useMemo(
     () => [...own.filter((o) => !o.home).map((o) => ({ ...o.pet, look: ownLooks[o.photo] })), ...SHELTER_PETS],
     [own, ownLooks],
   );
-  const [species, setSpecies] = useState<Species | 'all'>('all');
-  const [twinId, setTwinId] = useState('');
   const [helpId, setHelpId] = useState(linkedPet);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -156,64 +145,21 @@ export default function App() {
     );
   }, []);
 
-  const features = photo.analysis.features;
-  const look = photo.samplePetId ? SHELTER_PETS.find((p) => p.id === photo.samplePetId)?.look : read;
-  // The model has been downloaded by now, so reading the rescuer's own pets is quick.
-  useEffect(() => {
-    const next = own.find((o) => !ownLooks[o.photo]);
-    if (!read || !next) return;
-    let gone = false;
-    readPhoto(next.photo).then(
-      (r) => {
-        if (!gone) setOwnLooks((l) => ({ ...l, [next.photo]: r.look }));
-      },
-      () => undefined,
-    );
-    return () => {
-      gone = true;
-    };
-  }, [read, own, ownLooks]);
-
-  // A sample is itself one of the rescues, so never match it to itself.
-  const matches = useMemo(
-    () =>
-      rankTwins(
-        { features, look },
-        species,
-        pets.filter((p) => p.id !== photo.samplePetId),
-      ),
-    [features, look, species, photo.samplePetId, pets],
-  );
-  const twin = matches.find((m) => m.pet.id === twinId) ?? matches[0];
   const chosen = pets.find((p) => p.id === helpId);
-  const helping = useMemo(() => (chosen ? { pet: chosen, score: 0 } : twin), [chosen, twin]);
-
-  /** Shadow leads the page until the visitor picks someone. */
-  const featured = chosen || photo !== SAMPLE_PHOTOS[0] ? helping.pet : SHADOW;
+  const featured = chosen ?? SHADOW;
+  const helping = useMemo(() => ({ pet: featured, score: 0 }), [featured]);
 
   /** The longest wait among pets this visitor isn't already with. */
   const nextPet = pets
     .filter((p) => p.id !== helping.pet.id && !monthly.pledges.some((x) => x.petId === p.id))
     .sort((a, b) => b.daysWaiting - a.daysWaiting)[0];
 
-  function usePhoto(next: AnalyzedPetPhoto) {
-    setPhoto(next);
-    setRead(null);
-    setTwinId('');
-    setHelpId('');
-    setError(null);
-  }
-
   async function readFile(file: File) {
-    setLoading(true);
-    setError(null);
-    scrollTo('twin');
+    setPhotoError('');
     try {
-      usePhoto(await analyzeUploadedFile(file, 'dog'));
+      setPhoto(await analyzeUploadedFile(file, 'dog'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'We could not read that photo.');
-    } finally {
-      setLoading(false);
+      setPhotoError(e instanceof Error ? e.message : 'We could not read that photo.');
     }
   }
 
@@ -252,89 +198,75 @@ export default function App() {
       />
       <main id="main">
         <div className="page" hidden={page !== 'home'}>
-        <Hero onAddPhoto={addPhoto} shared={SHARED} onHelp={help} />
-        <NextInLine />
-        <TwinStudio
-          photo={photo}
-          look={look}
-          checking={checking}
-          onLook={setRead}
-          onChecking={setChecking}
-          species={species}
-          matches={matches}
-          active={twin}
-          error={error}
-          loading={loading}
-          onAddPhoto={addPhoto}
-          onDropFile={(f) => void readFile(f)}
-          onSample={usePhoto}
-          onSpecies={(s) => {
-            setSpecies(s);
-            setTwinId('');
-          }}
-          onPick={(id) => {
-            setTwinId(id);
-            setHelpId('');
-          }}
-          onSponsor={help}
-        />
-        <Staying monthly={monthly} pets={pets} onOpen={help} />
-        <CarePack
-          key={helping.pet.id}
-          monthly={monthly}
-          code={own.find((o) => o.pet.id === helping.pet.id)?.code}
-          onMonthly={() => setHelpId(helping.pet.id)}
-          next={nextPet && { name: nextPet.name, go: () => help(nextPet.id) }}
-          match={helping}
-          photo={photo}
-          funded={funded}
-          onPaid={(...gift) => {
-            setHelpId(gift[0]); // a better twin arriving now must not replace the receipt
-            give(...gift);
-          }}
-        />
-        <WaitingLine onSponsor={help} />
-        <WhoAmI meals={meals} onMeals={addMeals} />
-        <nav className="doors" aria-label="More from Next in Line">
-          <a href="#rescuers">
-            <strong>For rescuers</strong>
-            <span>Make your pet a page. When they’re adopted, send the family a link.</span>
-            <ArrowRight size={34} aria-hidden="true" />
-          </a>
-          <a href="#evidence">
-            <strong>Evidence and costs</strong>
-            <span>How well the models work, and how much could reach rescuers.</span>
-            <ArrowRight size={34} aria-hidden="true" />
-          </a>
-        </nav>
+          <Hero onAddPhoto={addPhoto} shared={SHARED} onHelp={help} />
+          <BountyPool onSponsor={help} />
+          <NextInLine />
+          <Staying monthly={monthly} pets={pets} onOpen={help} />
+          <CarePack
+            key={helping.pet.id}
+            monthly={monthly}
+            code={own.find((o) => o.pet.id === helping.pet.id)?.code}
+            onMonthly={() => setHelpId(helping.pet.id)}
+            next={nextPet && { name: nextPet.name, go: () => help(nextPet.id) }}
+            match={helping}
+            photo={photo}
+            photoError={photoError}
+            onAddPhoto={addPhoto}
+            funded={funded}
+            onPaid={(...gift) => {
+              setHelpId(gift[0]);
+              give(...gift);
+            }}
+          />
+          <WaitingLine onSponsor={help} />
+          <nav className="doors" aria-label="More from Next in Line">
+            <a href="#rescuers">
+              <strong>For rescuers</strong>
+              <span>
+                Pick better photos, create a pet page, and drop our widget onto PetFinder.my.
+              </span>
+              <ArrowRight size={34} aria-hidden="true" />
+            </a>
+            <a href="#evidence">
+              <strong>Evidence and costs</strong>
+              <span>
+                How our Wait Model targets bounties, and how much reaches rescuers each month.
+              </span>
+              <ArrowRight size={34} aria-hidden="true" />
+            </a>
+          </nav>
         </div>
-        {seen.has('rescuers') && <div className="page" hidden={page !== 'rescuers'}>
-        <PhotoPicker
-          onUse={(previews) => {
-            setPicked(previews);
-            scrollTo('add');
-          }}
-        />
-        <AddPet
-          own={own}
-          kept={kept}
-          picked={picked}
-          looks={ownLooks}
-          onLook={(url, seen) => setOwnLooks((l) => ({ ...l, [url]: seen }))}
-          onSave={save}
-          onHome={(id, home) => {
-            setHome(id, home);
-            if (home) monthly.end(own.find((o) => o.listing.id === id)!.pet.id, 'home');
-          }}
-          onRemove={remove}
-        />
-        <RescuerTool pets={pets} />
-        <EmbedSection own={own.filter((o) => !o.home)} />
-        </div>}
-        {seen.has('evidence') && <div className="page" hidden={page !== 'evidence'}>
-          <Evidence />
-          <Economics />
-        </div>}
+        {seen.has('rescuers') && (
+          <div className="page" hidden={page !== 'rescuers'}>
+            <PhotoPicker
+              onUse={(previews) => {
+                setPicked(previews);
+                scrollTo('add');
+              }}
+            />
+            <AddPet
+              own={own}
+              kept={kept}
+              picked={picked}
+              looks={ownLooks}
+              onLook={(url, seen) => setOwnLooks((l) => ({ ...l, [url]: seen }))}
+              onSave={save}
+              onHome={(id, home) => {
+                setHome(id, home);
+                if (home) monthly.end(own.find((o) => o.listing.id === id)!.pet.id, 'home');
+              }}
+              onRemove={remove}
+            />
+            <RescuerTool pets={pets} />
+            <EmbedSection own={own.filter((o) => !o.home)} />
+          </div>
+        )}
+        {seen.has('evidence') && (
+          <div className="page" hidden={page !== 'evidence'}>
+            <Evidence />
+            <Economics />
+          </div>
+        )}
       </main>
       <footer>
         <div className="band sky foot">
@@ -350,13 +282,14 @@ export default function App() {
         </div>
         <div className="band foot-note">
           <p>
-            This is a working demonstration, built for the PetFinder.my AI Fur Good challenge. The
-            six rescues, their rescuers and the sponsor are made up, their portraits are AI-generated,
-            and no payment is taken.
+            This is a working demonstration built for the PetFinder.my AI Fur Good challenge. The six
+            rescues, their rescuers and the three brand partners (PawsVet Clinic, KibbleCare MY,
+            FurShield MY) are made up, the portraits are AI-generated, and no payment is taken.
           </p>
           <p>
-            Pets you add stay on this device and in the links you share. The dots and the models come
-            from datasets PetFinder.my published on Kaggle. Nothing is collected from the live site.
+            Pets you add stay on this device and in the links you share. The 14,993 dots, backtests
+            and browser models come from datasets PetFinder.my published on Kaggle. Nothing is
+            collected from the live site.
           </p>
         </div>
       </footer>

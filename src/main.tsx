@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { EmbedWidget } from './components/Embed';
+import { BountyWidget, EmbedWidget } from './components/Embed';
 import { FamilyPage } from './components/FamilyPage';
 import { NextWidget } from './components/NextInLine';
 import { OwnWidget, PetPage } from './components/PetPage';
@@ -28,6 +28,8 @@ window.addEventListener('hashchange', () => {
 const view = embedId ? (
   embedId === 'twin' ? (
     <TwinWidget />
+  ) : embedId === 'bounty' ? (
+    <BountyWidget petId={query.get('pet') ?? ''} />
   ) : embedId === 'next' ? (
     <NextWidget homeId={query.get('home') ?? ''} />
   ) : code === null ? (

@@ -30,17 +30,19 @@ def code(text: str, hide: bool = False) -> None:
 
 
 md("""
-# PawTwin: the models behind the site
+# Next in Line: Welcome Home Bounties & the models behind the site
 
-PawTwin matches a visitor's pet with a rescue that is still waiting, and asks them to help pay for its care. This notebook trains and tests every model the site uses.
+When a pet is adopted on PetFinder.my, its new family claims a free pet-brand starter voucher — releasing a **Welcome Home Bounty** directly to the rescuer — and meets who is **next in line** at that rescue. This notebook trains and tests every model and policy backtest the site uses.
 
-| Model | What it does on the site | Tested here on |
+| Component | What it does on the site | Tested here on |
 |---|---|---|
-| **1. Long wait** | Estimates whether a pet will still be listed after 100 days. Nudges twin matching toward pets likely to wait, and gives rescuers a forecast | 14,993 past listings, on rescuers the model has not seen |
-| **2. Twin** | Picks the waiting rescue that looks most like the visitor's pet | 11,330 past listings, on rescuers the model has not seen |
-| **3. Photo appeal** | Tells visitors and rescuers how well a photo stands out | 9,912 listing photos |
-| **4. Spoiled photos** | Stops the photo picker putting a blurry or badly cropped photo first | 2,500 listing photos and 12,500 copies damaged on purpose |
-| **5. Bot check** | Holds back sponsor meals when clicks look automated | Simulated sessions only |
+| **1. Long wait** | Estimates whether a pet will still be listed after 100 days (drives bounty targeting, next-in-line ordering, and rescuer outlooks) | 14,993 past listings, on rescuers the model has not seen |
+| **1b. Bounty allocation backtest** | Directs scarce pet-brand Welcome Bounties (top 20% budget) to long-waiting pets and small 1–2 pet rescuers (`2.05×` lift vs random) | 14,993 past listings across 5,595 unseen rescuers |
+| **1c. Next-in-line backtest** | Picks which remaining pet at the same rescue to show an adopting family (`33%` vs `22%` random) | 7,593 past adoptions across 911 unseen rescuers |
+| **2. Twin** | Picks the waiting rescue that looks most like a pet's photo (embeddable widget) | 11,330 past listings, on rescuers the model has not seen |
+| **3. Photo appeal** | Tells rescuers how well a listing photo stands out | 9,912 listing photos |
+| **4. Spoiled photos** | Stops the rescuer photo picker putting a blurry or badly cropped photo first | 2,500 listing photos and 12,500 copies damaged on purpose |
+| **5. Fraud & bot cadence check** | Protects brand bounty claims alongside two-party voucher verification | Simulated cadence sessions only |
 
 **Data:** only the PetFinder.my datasets attached to this competition. Nothing is collected from the live site.
 
@@ -256,6 +258,64 @@ md("""
 """)
 
 md("""
+## Backtest 1b: where should brand Welcome Home Bounties go?
+
+Pet food, vet clinic and pet-insurance brands already spend RM 50–150 to reach a new pet household. Suppose a brand pool can fund Welcome Home Bounties on **20% of PetFinder.my listings**. We compare three allocation rules across all 14,993 historical listings (5,595 unseen rescuers, 5-fold GroupKFold + 1,000-resample rescuer-clustered bootstrap):
+
+1. **Random / uniform allocation** across all listings
+2. **Oldest-first heuristic** (Age descending)
+3. **Wait Model top 20%** (highest predicted >100-day wait probability)
+""")
+code("%%writefile bounty_model.py\n" + (HERE / "bounty_model/bounty_model.py").read_text(), hide=True)
+code("run_here('bounty_model.py')")
+code("""
+b = json.loads(Path('bounty_results.json').read_text())['policies']
+labels = ['Random\\n(uniform)', 'Oldest\\nlisted first', 'Wait Model\\n(top 20%)']
+keys = ['random', 'oldest', 'waitModel']
+x = np.arange(len(keys))
+fig, ax = plt.subplots(figsize=(9.5, 4.2))
+b1 = ax.bar(x - 0.19, [b[k]['longWaitShare'] * 100 for k in keys], 0.36, color=DEEP, label='True >100-day pets funded')
+b2 = ax.bar(x + 0.19, [b[k]['smallRescuerShare'] * 100 for k in keys], 0.36, color=GREEN, label='1–2 pet individual rescuers funded')
+label_bars(ax, b1, '{:.1f}%')
+label_bars(ax, b2, '{:.1f}%')
+ax.set_xticks(x, labels)
+ax.set(title='Top-20% Welcome Home Bounty allocation (14,993 listings, unseen rescuers)', ylabel='% of funded listings', ylim=(0, 78))
+ax.legend()
+show('bounty_allocation')
+""")
+md("""
+**What this shows**
+
+- **Over twice as many long-waiting pets funded:** 57.5% of Wait-Model-funded listings really waited past 100 days, vs 28.0% at random (**2.05× lift**, 95% rescuer-clustered CI **+26.9 to +32.1 percentage points**) and 39.7% for oldest-first.
+- **Nearly double the share to small rescuers:** 65.8% of Wait-Model bounties go to 1–2 pet individual rescuers, vs 36.0% at random.
+- **Limit:** This proves historical targeting efficiency, not live adoption lift; measuring real adoption-speed gains requires a live pilot on PetFinder.my.
+""")
+
+md("""
+## Backtest 1c: when a pet goes home, who should be next in line?
+
+For every past adoption where the rescuer had at least two other listings, we test how often each selection rule picks a remaining pet that truly waited past 100 days — evaluated strictly on unseen rescuers and counting every rescuer equally.
+""")
+code("%%writefile next_model.py\n" + (HERE / "next_model/next_model.py").read_text(), hide=True)
+code("run_here('next_model.py')")
+code("""
+nres = json.loads(Path('/kaggle/working/next_results.json').read_text())['eachRescuer']
+order = ['random pick', 'fewest photos', 'oldest', 'wait model', 'best possible']
+names = ['Random\\npick', 'Fewest\\nphotos', 'Oldest\\npet', 'Wait Model\\n(used)', 'Best\\npossible']
+fig, ax = plt.subplots(figsize=(9.5, 4))
+bars = ax.bar(names, [nres[k]['longWait'] * 100 for k in order], color=[GREY, GREY, WAIT, DEEP, GREEN])
+label_bars(ax, bars, '{:.1f}%')
+ax.set(title='Next-in-line handoff: % of picks still waiting past 100 days (911 unseen rescuers)', ylabel='% of picks', ylim=(0, 62))
+show('next_in_line')
+""")
+md("""
+**What this shows**
+
+- **Wait Model picks beat chance by +11 points:** 33.3% vs 22.4% for a random pet from the same rescuer (95% CI +9.0 to +12.9 pp) and 29.0% for picking the oldest pet.
+- **Ceiling:** Even an oracle only reaches 52.8%, because many multi-pet rescuers had no pet waiting past 100 days.
+""")
+
+md("""
 ## Model 2: which rescue looks most like your pet?
 
 A listing says whether the pet is a dog or cat, its coat colours and its fur length. Rescuers typed those in, so they show whether two pets really look alike. The test: show one photo, let each method choose from a line-up of pets from other rescuers, and check the pick against those labels.
@@ -451,7 +511,7 @@ Path('wait_first_version.json').write_text(json.dumps({
     'intercept': float(fitted[-1].intercept_[0]), 'coefficients': weights[list(X)].to_dict(),
     'validation': wait_table.reset_index().to_dict('records'),
 }, indent=1))
-for f in ('wait_first_version.json', 'waitTrees.json', 'waitPhotoTrees.json', 'photoWait.json', 'twinModel.json', 'photo_model.json', 'photo_faults.json'):
+for f in ('wait_first_version.json', 'waitTrees.json', 'waitPhotoTrees.json', 'photoWait.json', 'bounty_results.json', 'next_results.json', 'twinModel.json', 'photo_model.json', 'photo_faults.json'):
     print(f'{f}: {Path(f).stat().st_size / 1024:.0f} KB')
 """)
 md("""
