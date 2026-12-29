@@ -8,4 +8,5 @@ tsconfig.tsbuildinfo
 __pycache__
 *.pyc
 .venv
+.claude
 notebook/data
