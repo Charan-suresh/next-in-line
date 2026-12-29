@@ -1,0 +1,76 @@
+{
+  "rows": 14993,
+  "rescuers": 5595,
+  "longWaitTotal": 4197,
+  "longWaitOverall": 0.2799,
+  "soloRescuers": {
+    "onePetRescuerShare": 0.6761,
+    "onePetLongWait": 0.4367,
+    "smallRescuerShareOfRescuers": 0.8206,
+    "smallRescuerShareOfLongWait": 0.5232,
+    "vettedShareOfLongWait": 0.5082,
+    "zeroFeeShareOverall": 0.8446
+  },
+  "feeTrap": {
+    "localDogsFree": {
+      "n": 3231,
+      "longWaitShare": 0.4231
+    },
+    "localDogsFee51To150": {
+      "n": 173,
+      "longWaitShare": 0.5491
+    },
+    "catsFree": {
+      "n": 3442,
+      "longWaitShare": 0.326
+    },
+    "catsFee51To150": {
+      "n": 298,
+      "longWaitShare": 0.3859
+    }
+  },
+  "byState": [
+    {
+      "state": "Selangor",
+      "listings": 8714,
+      "longWaitShare": 0.247
+    },
+    {
+      "state": "Kuala Lumpur",
+      "listings": 3845,
+      "longWaitShare": 0.31
+    },
+    {
+      "state": "Perak",
+      "listings": 420,
+      "longWaitShare": 0.3357
+    },
+    {
+      "state": "Penang",
+      "listings": 843,
+      "longWaitShare": 0.3559
+    },
+    {
+      "state": "Negeri Sembilan",
+      "listings": 253,
+      "longWaitShare": 0.4269
+    },
+    {
+      "state": "Melaka",
+      "listings": 137,
+      "longWaitShare": 0.5839
+    }
+  ],
+  "visibilityTraps": {
+    "chineseText": {
+      "n": 143,
+      "longWaitShare": 0.4965,
+      "otherLongWaitShare": 0.2778
+    },
+    "genericOrMissingName": {
+      "n": 1477,
+      "longWaitShare": 0.348,
+      "otherLongWaitShare": 0.2725
+    }
+  }
+}

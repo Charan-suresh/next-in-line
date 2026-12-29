@@ -65,12 +65,13 @@ export function BountyPool({ onSponsor }: { onSponsor: (petId: string) => void }
   return (
     <section className="band paper" id="bounties" aria-labelledby="bounties-title">
       <header className="head">
-        <h2 id="bounties-title">Brands pay the rescuer when a long-waiting pet goes home</h2>
+        <h2 id="bounties-title">Brands cover vet recovery so adoptions stay RM 0</h2>
         <p>
-          Pet food, clinic and care brands already spend RM 50 to RM 150 to reach a new pet owner.
-          We put that budget behind the 20% of listings most likely to wait past 100 days. When the
-          new family claims their free starter voucher, the brand releases a Welcome Home Bounty
-          directly to the rescuer.
+          In PetFinder.my’s data, half of all long-stay pets are already vaccinated or sterilized —
+          yet asking RM 51–150 upfront to recover vet bills pushes local-dog stalls from{' '}
+          <strong>42% to 55%</strong>. We redirect pet-brand customer-acquisition budgets into{' '}
+          <strong>Welcome Home Bounties</strong>: adopters keep RM 0 upfront + get a free starter
+          voucher, and brands reimburse the rescuer on verified handover.
         </p>
       </header>
 
@@ -117,6 +118,10 @@ export function BountyPool({ onSponsor }: { onSponsor: (petId: string) => void }
                       <dd>
                         {rm(bounty.brand.voucherValueRm)} · {bounty.voucherCode}
                       </dd>
+                    </div>
+                    <div>
+                      <dt>How it fixes the fee trap</dt>
+                      <dd className="seen">{bounty.feeSummary}</dd>
                     </div>
                     <div>
                       <dt>Why {pet.name} gets a bounty</dt>
@@ -220,10 +225,12 @@ export function BountyPool({ onSponsor }: { onSponsor: (petId: string) => void }
           </div>
 
           <div className="bounty-guard">
-            <h3>What stops fake adoptions from draining the pool?</h3>
+            <h3>Built for Malaysia’s post-2024 QR scam reality</h3>
             <p>
-              Clicking “Adopted” alone pays nothing. Payouts wait for two-party proof (the adopter
-              redeeming their starter voucher) plus age, weekly pace and cadence checks.
+              After fake DuitNow QR codes hit Malaysian animal shelters in 2024, donors and brands
+              need verification before paying an unfamiliar 1-pet rescuer. Clicking “Adopted” alone
+              pays RM 0 — payouts wait for two-party handover proof (adopter voucher scan) plus age,
+              weekly pace and cadence checks.
             </p>
             <div className="seg" role="group" aria-label="Test bounty fraud scenarios">
               {SCENARIO_LABELS.map((s) => (

@@ -27,6 +27,16 @@ describe('nextInLine', () => {
   it('never offers the pet who just went home', () => {
     expect(nextInLine(named('Kopi'), [named('Kopi')])).toBeNull();
   });
+
+  it('gives underserved states outside Klang Valley a fallback boost for 1-pet rescuers', () => {
+    const solo = { ...named('Mochi'), shelterName: 'Solo Rescuer KL', state: 'Kuala Lumpur' };
+    const kl = { ...named('Kopi'), id: 'kl', shelterName: 'Other A', state: 'Selangor', daysWaiting: 20 };
+    const melaka = { ...named('Kopi'), id: 'mk', shelterName: 'Other B', state: 'Melaka', daysWaiting: 20 };
+    const picked = nextInLine(solo, [kl, melaka])!;
+    expect(picked.pet.id).toBe('mk');
+    expect(picked.sameRescuer).toBe(false);
+    expect(picked.underservedFallback).toBe(true);
+  });
 });
 
 describe('family links', () => {

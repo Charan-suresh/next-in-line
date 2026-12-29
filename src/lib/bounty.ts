@@ -57,6 +57,10 @@ export interface PetBounty {
   threshold: number;
   brand: BrandPartner | null;
   bountyRm: number;
+  /** How much of the pet's upfront adoption fee this bounty waives down to RM 0 (BISSELL-style). */
+  feeWaivedRm: number;
+  /** Plainspoken summary of how this bounty fixes the rescuer's vet-recovery vs upfront-fee dilemma. */
+  feeSummary: string;
   voucherCode: string | null;
   reason: string;
 }
@@ -87,6 +91,8 @@ export function bountyForPet(pet: ShelterPet): PetBounty {
       threshold: BOUNTY_THRESHOLD,
       brand: null,
       bountyRm: 0,
+      feeWaivedRm: 0,
+      feeSummary: '',
       voucherCode: null,
       reason: `Wait model puts ${pet.name} at ${Math.round(waitRisk * 100)}%, below the ${Math.round(BOUNTY_THRESHOLD * 100)}% bounty cutoff.`,
     };
@@ -98,6 +104,12 @@ export function bountyForPet(pet: ShelterPet): PetBounty {
       : pet.species === 'dog'
         ? BRAND_PARTNERS.kibblecare
         : BRAND_PARTNERS.furshield;
+
+  const feeWaivedRm = pet.adoptionFeeRm > 0 ? Math.min(pet.adoptionFeeRm, brand.bountyRm) : 0;
+  const feeSummary =
+    feeWaivedRm > 0
+      ? `Drops adopter’s RM ${pet.adoptionFeeRm} fee to RM ${Math.max(0, pet.adoptionFeeRm - feeWaivedRm)} while reimbursing ${pet.shelterName} RM ${brand.bountyRm}.`
+      : `Keeps adoption RM 0 upfront for the family while reimbursing ${pet.shelterName} RM ${brand.bountyRm} for vet & food costs.`;
 
   const reason = flaggedByModel
     ? `Wait model flags a ${Math.round(waitRisk * 100)}% chance of waiting past 100 days (top 20% cutoff: ${Math.round(BOUNTY_THRESHOLD * 100)}%).`
@@ -111,6 +123,8 @@ export function bountyForPet(pet: ShelterPet): PetBounty {
     threshold: BOUNTY_THRESHOLD,
     brand,
     bountyRm: brand.bountyRm,
+    feeWaivedRm,
+    feeSummary,
     voucherCode: makeVoucherCode(brand.codePrefix, pet),
     reason,
   };

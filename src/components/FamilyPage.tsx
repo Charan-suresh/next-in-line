@@ -121,7 +121,7 @@ export function FamilyPage({ home, link }: FamilyPageProps) {
                     <p>
                       Claiming your free starter voucher confirms {name}’s handover and releases a{' '}
                       <strong>{rm(homeBounty.bountyRm)} Welcome Home Bounty</strong> to{' '}
-                      {home.shelterName}.
+                      {home.shelterName}. {homeBounty.feeSummary}
                     </p>
                     <div className="actions">
                       <button

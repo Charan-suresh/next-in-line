@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, ImagePlus, Plus, Share2, X } from 'lucide-react';
 import { analyzeUploadedFile } from '../lib/imageBrowser';
 import { COLOURS, isoDay, LIMITS, type Listing, packLink, parseListing, STATES, toPet } from '../lib/listing';
+import { listingAlerts } from '../lib/listingAlerts';
 import { rm } from '../lib/money';
 import { buildPet, linkPhoto, smallCopy } from '../lib/petPhoto';
 import { FamilyLinkCard } from './FamilyLink';
@@ -230,6 +231,15 @@ export function AddPet({ own, kept, picked, looks, onLook, onSave, onHome, onRem
   const link = done ? `${window.location.origin}/#pet=${done.code}` : '';
   const hasAge = draft.years !== '' || draft.months !== '';
   const outlook = hasAge && draft.story.trim() ? forecast(draft, looks[leadPhoto]) : null;
+  const alerts = listingAlerts({
+    name: draft.name,
+    species: draft.species,
+    mixed: draft.mixed,
+    ageMonths: Number(draft.years) * 12 + Number(draft.months),
+    feeRm: Number(draft.feeRm) || 0,
+    state: draft.state,
+    story: draft.story,
+  });
   const total = draft.needs.reduce((s, n) => s + Number(n.amountRm) * Number(n.goal), 0);
   const ideas: Need[] = [
     { on: !draft.sterilized, label: 'Sterilising', amountRm: '25', goal: '6' },
@@ -509,6 +519,17 @@ export function AddPet({ own, kept, picked, looks, onLook, onSave, onHome, onRem
               </>
             ) : (
               <p>Add an age and a story to see what our model expects.</p>
+            )}
+            {alerts.length > 0 && (
+              <ul className="alerts-list" aria-label="Data-backed listing checks">
+                {alerts.map((a) => (
+                  <li key={a.id}>
+                    <strong>{a.title}</strong>
+                    <span>{a.detail}</span>
+                    <em>{a.action}</em>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
           {own.length > 0 && (

@@ -20,8 +20,10 @@ export function NextInLine() {
           <h2 id="next-title">One link, sent on adoption day</h2>
           <p>
             When a pet goes home, the rescuer sends the family one link. It lets them claim their
-            free brand starter voucher (releasing the Welcome Bounty to the rescuer) and shows who
-            is next in line at the same rescue.
+            free brand starter voucher (releasing the Welcome Bounty) and shows who is next in line.
+            Because 68% of PetFinder.my rescuers list only one pet, solo rescuers automatically
+            bridge their happy family to the longest-waiting pets — giving extra reach to
+            underserved states outside Klang Valley.
           </p>
           <div className="thumbs" role="group" aria-label="Who just got adopted">
             {SHELTER_PETS.map((p) => (

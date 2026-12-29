@@ -132,6 +132,58 @@ These are patterns, not causes. A rescuer who adds seven photos may also answer 
 """)
 
 md("""
+## Three deeper bottlenecks behind our product design
+
+Before modeling, we checked three operational bottlenecks in `adoption_train.csv` that shape how Malaysian rescuers actually struggle:
+
+1. **The Adoption Fee Trap:** Over half of all long-stay pets (`50.8%`) are already vaccinated or sterilized, yet `84.5%` list at RM 0. When rescuers ask RM 51–150 upfront to recover vet costs on local mixed dogs (3+ months), >100-day stalls jump from **42.3% to 54.9%** (+12.6 pp). That is why our **Welcome Home Bounties** waive upfront fees down to RM 0 while reimbursing rescuers via brand starter vouchers (inspired by BISSELL's *Empty the Shelters* model, adapted to solo Malaysian rescuers).
+2. **The Outside-Klang-Valley Desert:** Selangor (`24.7%`) and KL (`31.0%`) move much faster than Perak (`33.6%`), Penang (`35.6%`), Negeri Sembilan (`42.7%`), and Melaka (`58.4%`). Because **67.6% of rescuers list only 1 pet**, our `Next in Line` fallback routes solo-rescuer adopters toward underserved states.
+3. **Visibility & Naming Traps:** Chinese-character listings (`49.7%` long-stay) and unnamed/generic-name listings (`34.8%`) stall far more often — surfaced as transparent, live alerts inside the rescuer form.
+""")
+code("""
+is_local_dog = (adopt_df['Type'] == 1) & ((adopt_df['Breed1'] == 307) | (adopt_df['Breed2'] > 0))
+ldog = adopt_df[is_local_dog & (adopt_df['Age'] >= 3)]
+dcat = adopt_df[(adopt_df['Type'] == 2) & (adopt_df['Age'] >= 3)]
+desc = adopt_df['Description'].fillna('').astype(str)
+has_cn = desc.str.contains(r'[\\u4e00-\\u9fff]', regex=True)
+generic_name = adopt_df['Name'].fillna('').str.strip().eq('') | adopt_df['Name'].fillna('').str.contains(
+    r'^(?:no name|unnamed|puppy|kitten|puppies|kittens|dog|cat|\\d+)$', case=False, regex=True)
+
+state_map = {41326: 'Selangor', 41401: 'KL', 41330: 'Perak', 41327: 'Penang', 41332: 'N. Sembilan', 41324: 'Melaka'}
+st_rates = {name: rate(adopt_df[adopt_df['State'] == code]) for code, name in state_map.items()}
+fee_rates = {
+    'Local dogs\\nRM 0': rate(ldog[ldog['Fee'] == 0]),
+    'Local dogs\\nRM 51-150': rate(ldog[ldog['Fee'].between(51, 150)]),
+    'Cats (3m+)\\nRM 0': rate(dcat[dcat['Fee'] == 0]),
+    'Cats (3m+)\\nRM 51-150': rate(dcat[dcat['Fee'].between(51, 150)]),
+}
+vis_rates = {
+    'Named': rate(adopt_df[~generic_name]),
+    'No/generic\\nname': rate(adopt_df[generic_name]),
+    'Chinese\\ntext': rate(adopt_df[has_cn]),
+    '1-pet\\nrescuer': rate(adopt_df[adopt_df['rescuer_size'] == 1]),
+}
+
+print('Vetted share of >100d pets:', f'{((adopt_df.loc[adopt_df.long_stay==1, "Vaccinated"]==1) | (adopt_df.loc[adopt_df.long_stay==1, "Sterilized"]==1)).mean():.1%}')
+print('Solo 1-pet rescuers:', f'{(adopt_df.groupby("RescuerID").size() == 1).mean():.1%}')
+print('Fee trap (local dogs 3m+):', f"{fee_rates['Local dogs\\nRM 0']:.1f}% -> {fee_rates['Local dogs\\nRM 51-150']:.1f}%")
+
+fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.2), sharey=True)
+label_bars(axes[0], axes[0].bar(list(fee_rates), list(fee_rates.values()), color=[GREEN, CORAL, GREEN, CORAL]), '{:.1f}%')
+axes[0].set_title('Adoption fee trap (pets 3m+)')
+axes[0].set_ylabel('% still listed after 100 days')
+label_bars(axes[1], axes[1].bar(list(st_rates), list(st_rates.values()), color=[GREEN, GREEN, WAIT, WAIT, CORAL, CORAL]), '{:.1f}%')
+axes[1].set_title('Regional backlog by state')
+axes[1].tick_params(axis='x', labelsize=8.5)
+label_bars(axes[2], axes[2].bar(list(vis_rates), list(vis_rates.values()), color=[GREEN, WAIT, CORAL, CORAL]), '{:.1f}%')
+axes[2].set_title('Visibility & solo-rescuer traps')
+for ax in axes:
+    ax.axhline(rate(adopt_df), color=DEEP, lw=1.1, ls='--')
+    ax.set_ylim(0, 68)
+show('listing_bottlenecks')
+""")
+
+md("""
 ## Model 1: will this pet still be waiting after 100 days?
 
 **How it is tested.** One rescuer can list hundreds of pets, and their habits show up in every listing. If the same rescuer appears in training and testing, the score flatters the model. So the main test uses **rescuers the model has never seen**. The more usual random split is shown beside it for comparison.

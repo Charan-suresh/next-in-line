@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ShelterPet } from '../types';
+import { alertsForPet } from '../lib/listingAlerts';
 import { photosOn, waitChance } from '../lib/waitModel';
 
 export function RescuerTool({ pets }: { pets: ShelterPet[] }) {
@@ -8,6 +9,7 @@ export function RescuerTool({ pets }: { pets: ShelterPet[] }) {
   const [longStory, setLongStory] = useState(true);
   // The rescuer's newest pet comes first, so it is the one shown until they pick.
   const pet = pets.find((p) => p.id === petId) ?? pets[0];
+  const alerts = alertsForPet(pet);
 
   const before = Math.round(waitChance(pet) * 100);
   const after = Math.round(
@@ -59,6 +61,17 @@ export function RescuerTool({ pets }: { pets: ShelterPet[] }) {
             />
             Write a longer story, about three times the length
           </label>
+          {alerts.length > 0 && (
+            <ul className="alerts-list" aria-label={`Listing alerts for ${pet.name}`}>
+              {alerts.map((a) => (
+                <li key={a.id}>
+                  <strong>{a.title}</strong>
+                  <span>{a.detail}</span>
+                  <em>{a.action}</em>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <figure className="hundred">

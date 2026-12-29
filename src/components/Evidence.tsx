@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import bounty from '../data/bountyResults.json';
+import insights from '../data/listingInsights.json';
 import weights from '../data/trainedWeights.json';
 import next from '../data/nextResults.json';
 import photo from '../data/photoModel.json';
@@ -111,6 +112,51 @@ export function Evidence() {
           </p>
         </article>
         <article className="evidence-wide">
+          <h3>Why Welcome Bounties beat upfront fees — and why small, regional rescuers wait longest.</h3>
+          <div className="insight-grid">
+            <div>
+              <strong>
+                {pct(insights.feeTrap.localDogsFree.longWaitShare)} →{' '}
+                {pct(insights.feeTrap.localDogsFee51To150.longWaitShare)}
+              </strong>
+              <p>
+                Local mixed dogs (3+ months) waiting &gt;100 days at RM 0 vs RM 51–150 upfront fee,
+                even though {pct(insights.soloRescuers.vettedShareOfLongWait)} of long-stay pets are
+                already vaccinated or sterilized.
+              </p>
+            </div>
+            <div>
+              <strong>
+                {pct(insights.byState[0].longWaitShare)} vs {pct(insights.byState[5].longWaitShare)}
+              </strong>
+              <p>
+                Long-stay share in Selangor ({pct(insights.byState[0].longWaitShare)}) vs Melaka (
+                {pct(insights.byState[5].longWaitShare)}), Negeri Sembilan (
+                {pct(insights.byState[4].longWaitShare)}) and Penang (
+                {pct(insights.byState[3].longWaitShare)}).
+              </p>
+            </div>
+            <div>
+              <strong>
+                {pct(insights.visibilityTraps.chineseText.longWaitShare)} &amp;{' '}
+                {pct(insights.visibilityTraps.genericOrMissingName.longWaitShare)}
+              </strong>
+              <p>
+                Long-stay share for Chinese-text descriptions ({fmt(insights.visibilityTraps.chineseText.n)}{' '}
+                listings) and unnamed/generic-name listings (
+                {fmt(insights.visibilityTraps.genericOrMissingName.n)} listings) — flagged live for
+                rescuers.
+              </p>
+            </div>
+          </div>
+          <p>
+            Measured across all {fmt(insights.rows)} PetFinder.my listings ({fmt(insights.rescuers)}{' '}
+            rescuers; {pct(insights.soloRescuers.onePetRescuerShare)} listed only 1 pet). These are
+            observational patterns — not controlled trials — which is why our rescuer alerts present
+            them as transparent guidance rather than guaranteed outcomes.
+          </p>
+        </article>
+        <article className="evidence-wide">
           <h3>Who should be next in line? Better than chance, often still wrong.</h3>
           <div className="rmse">
             <p>
@@ -157,10 +203,11 @@ export function Evidence() {
             ]}
           />
           <p>
-            Brand bounties require the adopter to redeem a starter voucher, plus minimum listing age
-            (3 days), weekly claim caps, duplicate locks and human-cadence checks. The cadence model
-            was tested only on {fmt(bot.syntheticSessions)} simulated sessions — real fraud patterns
-            must be monitored during a live pilot.
+            After Malaysia’s 2024 fake DuitNow QR code scams hit local shelters, two-party proof
+            protects both brands and everyday donors. Payouts require adopter voucher redemption plus
+            minimum listing age (3 days), weekly claim caps, duplicate locks and human-cadence
+            checks. The cadence model was tested only on {fmt(bot.syntheticSessions)} simulated
+            sessions — real fraud patterns must be monitored during a live pilot.
           </p>
           <FraudDemo />
         </article>

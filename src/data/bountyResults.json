@@ -3,8 +3,8 @@
   "rescuers": 5595,
   "budgetShare": 0.2,
   "fundedListings": 2999,
-  "unseenRescuerAuc": 0.7586,
-  "threshold": 0.457,
+  "unseenRescuerAuc": 0.7597,
+  "threshold": 0.4584,
   "policies": {
     "random": {
       "longWaitShare": 0.2799,
@@ -12,18 +12,18 @@
       "liftVsRandom": 1.0
     },
     "oldest": {
-      "longWaitShare": 0.3971,
-      "smallRescuerShare": 0.5085,
-      "liftVsRandom": 1.42
+      "longWaitShare": 0.4021,
+      "smallRescuerShare": 0.5058,
+      "liftVsRandom": 1.44
     },
     "waitModel": {
-      "longWaitShare": 0.5749,
-      "smallRescuerShare": 0.6582,
-      "liftVsRandom": 2.05
+      "longWaitShare": 0.5722,
+      "smallRescuerShare": 0.6442,
+      "liftVsRandom": 2.04
     }
   },
   "gain95": [
-    0.2691,
-    0.3208
+    0.268,
+    0.3179
   ]
 }
