@@ -1,6 +1,7 @@
 {
   "rows": 14993,
   "rescuers": 5595,
+  "datasetEra": "2017\u20132019",
   "longWaitTotal": 4197,
   "longWaitOverall": 0.2799,
   "soloRescuers": {
@@ -14,18 +15,22 @@
   "feeTrap": {
     "localDogsFree": {
       "n": 3231,
+      "rescuers": 1479,
       "longWaitShare": 0.4231
     },
     "localDogsFee51To150": {
       "n": 173,
+      "rescuers": 87,
       "longWaitShare": 0.5491
     },
     "catsFree": {
       "n": 3442,
+      "rescuers": 1863,
       "longWaitShare": 0.326
     },
     "catsFee51To150": {
       "n": 298,
+      "rescuers": 187,
       "longWaitShare": 0.3859
     }
   },
@@ -33,42 +38,50 @@
     {
       "state": "Selangor",
       "listings": 8714,
+      "rescuers": 3016,
       "longWaitShare": 0.247
     },
     {
       "state": "Kuala Lumpur",
       "listings": 3845,
+      "rescuers": 1653,
       "longWaitShare": 0.31
     },
     {
       "state": "Perak",
       "listings": 420,
+      "rescuers": 174,
       "longWaitShare": 0.3357
     },
     {
       "state": "Penang",
       "listings": 843,
+      "rescuers": 234,
       "longWaitShare": 0.3559
     },
     {
       "state": "Negeri Sembilan",
       "listings": 253,
+      "rescuers": 101,
       "longWaitShare": 0.4269
     },
     {
       "state": "Melaka",
       "listings": 137,
+      "rescuers": 66,
       "longWaitShare": 0.5839
     }
   ],
   "visibilityTraps": {
     "chineseText": {
       "n": 143,
+      "rescuers": 65,
       "longWaitShare": 0.4965,
       "otherLongWaitShare": 0.2778
     },
     "genericOrMissingName": {
       "n": 1477,
+      "rescuers": 1056,
       "longWaitShare": 0.348,
       "otherLongWaitShare": 0.2725
     }

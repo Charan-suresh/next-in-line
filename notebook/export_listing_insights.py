@@ -80,12 +80,14 @@ def main() -> None:
         by_state.append({
             "state": st,
             "listings": int(len(sub)),
+            "rescuers": int(sub["RescuerID"].nunique()),
             "longWaitShare": rate(sub["long_stay"]),
         })
 
     insights = {
         "rows": int(len(df)),
         "rescuers": int(df["RescuerID"].nunique()),
+        "datasetEra": "2017–2019",
         "longWaitTotal": int(ls["PetID"].count()),
         "longWaitOverall": rate(df["long_stay"]),
         "soloRescuers": {
@@ -97,20 +99,38 @@ def main() -> None:
             "zeroFeeShareOverall": round(float((df["Fee"] == 0).mean()), 4),
         },
         "feeTrap": {
-            "localDogsFree": {"n": int(len(dog_free)), "longWaitShare": rate(dog_free["long_stay"])},
-            "localDogsFee51To150": {"n": int(len(dog_mid_fee)), "longWaitShare": rate(dog_mid_fee["long_stay"])},
-            "catsFree": {"n": int(len(cat_free)), "longWaitShare": rate(cat_free["long_stay"])},
-            "catsFee51To150": {"n": int(len(cat_mid_fee)), "longWaitShare": rate(cat_mid_fee["long_stay"])},
+            "localDogsFree": {
+                "n": int(len(dog_free)),
+                "rescuers": int(dog_free["RescuerID"].nunique()),
+                "longWaitShare": rate(dog_free["long_stay"]),
+            },
+            "localDogsFee51To150": {
+                "n": int(len(dog_mid_fee)),
+                "rescuers": int(dog_mid_fee["RescuerID"].nunique()),
+                "longWaitShare": rate(dog_mid_fee["long_stay"]),
+            },
+            "catsFree": {
+                "n": int(len(cat_free)),
+                "rescuers": int(cat_free["RescuerID"].nunique()),
+                "longWaitShare": rate(cat_free["long_stay"]),
+            },
+            "catsFee51To150": {
+                "n": int(len(cat_mid_fee)),
+                "rescuers": int(cat_mid_fee["RescuerID"].nunique()),
+                "longWaitShare": rate(cat_mid_fee["long_stay"]),
+            },
         },
         "byState": by_state,
         "visibilityTraps": {
             "chineseText": {
                 "n": int(has_chinese.sum()),
+                "rescuers": int(df.loc[has_chinese, "RescuerID"].nunique()),
                 "longWaitShare": rate(df.loc[has_chinese, "long_stay"]),
                 "otherLongWaitShare": rate(df.loc[~has_chinese, "long_stay"]),
             },
             "genericOrMissingName": {
                 "n": int(generic_name.sum()),
+                "rescuers": int(df.loc[generic_name, "RescuerID"].nunique()),
                 "longWaitShare": rate(df.loc[generic_name, "long_stay"]),
                 "otherLongWaitShare": rate(df.loc[~generic_name, "long_stay"]),
             },

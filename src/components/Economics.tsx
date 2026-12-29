@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DOWNLOAD_MB } from './PhotoAppeal';
-import { bountyEconomics } from '../lib/bounty';
+import { BOUNTY_BACKTEST, bountyEconomics } from '../lib/bounty';
 import { type Guess, INCOME, income, MYR_PER_USD, type PaymentRail } from '../lib/money';
 
 const TRAFFIC_USD_PER_GB = 0.12;
@@ -20,9 +20,13 @@ const PLATFORM_ADOPTIONS_MONTH = 412;
 /** 10% of 412 monthly adopters giving RM 20 ≈ 41 gifts/month. */
 const FAMILIES_MONTH: Guess = { givers: 41, giftRm: 20 };
 
+const FLOOR_PCT = Math.round(BOUNTY_BACKTEST.coverageBounds.floor * 100);
+const MID_PCT = Math.round(BOUNTY_BACKTEST.coverageBounds.midpoint * 100);
+const CEIL_PCT = Math.round(BOUNTY_BACKTEST.coverageBounds.ceiling * 100);
+
 export function Economics() {
-  const [coverage, setCoverage] = useState(50);
-  const [claimRate, setClaimRate] = useState(65);
+  const [coverage, setCoverage] = useState(MID_PCT);
+  const [claimRate, setClaimRate] = useState(45);
   const [bountyRm, setBountyRm] = useState(80);
   const [givers, setGivers] = useState<number>(INCOME.middle.givers);
   const [gift, setGift] = useState<number>(INCOME.middle.giftRm);
@@ -37,6 +41,18 @@ export function Economics() {
     voucherClaimRatePct: claimRate,
     avgBountyRm: bountyRm,
   });
+  const lowBrand = bountyEconomics({
+    monthlyAdoptions: PLATFORM_ADOPTIONS_MONTH,
+    bountyCoveragePct: FLOOR_PCT,
+    voucherClaimRatePct: 35,
+    avgBountyRm: 70,
+  });
+  const highBrand = bountyEconomics({
+    monthlyAdoptions: PLATFORM_ADOPTIONS_MONTH,
+    bountyCoveragePct: CEIL_PCT,
+    voucherClaimRatePct: 60,
+    avgBountyRm: 90,
+  });
   const mine = of({ givers, giftRm: gift });
 
   return (
@@ -44,48 +60,53 @@ export function Economics() {
       <div className="costs">
         <header className="head">
           <h2 id="costs-title">
-            About {tens(brandPool.reachRm)} a month from brand bounties — plus adopter &amp; visitor gifts
+            About {whole(HOSTING_RM)} per 1,000 users to run — vs {tens(of(INCOME.middle).reach)} in
+            visitor gifts + {tens(brandPool.reachRm)}/mo in brand credits
           </h2>
           <p>
-            Adopter micro-gifts alone hit a ceiling because PetFinder.my averages roughly{' '}
-            {PLATFORM_ADOPTIONS_MONTH} adoptions a month (~89,000 over 18 years). Channeling pet-brand
-            customer-acquisition budgets into adoption-day Welcome Bounties breaks that ceiling.
+            <strong>Per 1,000 active visitors:</strong> worst-case static hosting + ONNX bandwidth is{' '}
+            <strong>RM {HOSTING_RM.toFixed(2)}</strong> (RM 0 on Cloudflare Pages), against{' '}
+            <strong>{whole(of(INCOME.low).reach)}–{whole(of(INCOME.high).reach)}</strong> in direct
+            Care Pack gifts (middle {whole(of(INCOME.middle).reach)}). Platform-wide across
+            PetFinder.my’s ~{PLATFORM_ADOPTIONS_MONTH} monthly adoptions, brand care-credit bounties
+            could add {tens(lowBrand.reachRm)}–{tens(highBrand.reachRm)}/month.
           </p>
         </header>
 
         <div className="bounty-econ">
           <div className="bounty-econ-head">
-            <h3>1. Brand-funded Welcome Home Bounties (platform-wide, per month)</h3>
+            <h3>1. Brand-funded care-credit bounties (platform-wide, per month)</h3>
             <p aria-live="polite">
-              <strong>{whole(brandPool.reachRm)}</strong> reaches rescuers across{' '}
-              <strong>{brandPool.fundedAdoptions}</strong> verified adoptions (after{' '}
-              {whole(brandPool.transferFeesRm)} transfer cost)
+              <strong>{whole(brandPool.reachRm)}</strong> in vet/food care credits across{' '}
+              <strong>{brandPool.fundedAdoptions}</strong> verified adoptions (RM 0 merchant MDR on
+              bank/credit settlement)
             </p>
           </div>
           <div className="cost-inputs">
             <label className="range" htmlFor="bounty-coverage">
               <span>
-                Adoptions carrying a bounty <strong>{coverage}%</strong>
+                Adoptions carrying a bounty ({FLOOR_PCT}–{CEIL_PCT}% backtest bounds){' '}
+                <strong>{coverage}%</strong>
               </span>
               <input
                 id="bounty-coverage"
                 type="range"
-                min={20}
-                max={80}
-                step={5}
+                min={FLOOR_PCT}
+                max={CEIL_PCT}
+                step={1}
                 value={coverage}
                 onChange={(e) => setCoverage(Number(e.target.value))}
               />
             </label>
             <label className="range" htmlFor="bounty-claim">
               <span>
-                Adopters who claim the free voucher <strong>{claimRate}%</strong>
+                Adopters who redeem the free voucher (estimate) <strong>{claimRate}%</strong>
               </span>
               <input
                 id="bounty-claim"
                 type="range"
-                min={30}
-                max={90}
+                min={20}
+                max={75}
                 step={5}
                 value={claimRate}
                 onChange={(e) => setClaimRate(Number(e.target.value))}
@@ -93,13 +114,13 @@ export function Economics() {
             </label>
             <label className="range" htmlFor="bounty-rm">
               <span>
-                Average brand bounty <strong>RM {bountyRm}</strong>
+                Illustrative brand credit <strong>RM {bountyRm}</strong>
               </span>
               <input
                 id="bounty-rm"
                 type="range"
                 min={50}
-                max={120}
+                max={100}
                 step={5}
                 value={bountyRm}
                 onChange={(e) => setBountyRm(Number(e.target.value))}
@@ -107,9 +128,13 @@ export function Economics() {
             </label>
           </div>
           <p className="fine">
-            No real brand has signed on yet — these are realistic unit-economics estimates. Pet-food,
-            vet clinic and pet-insurance brands already spend RM 50–150 to win a new pet household;
-            here they pay only when a real adopter redeems a starter voucher.
+            <strong>Important caveats:</strong> No real brand has signed on yet, and the redemption
+            rate and RM 70–90 credit are illustrative estimates (not sourced Malaysian rates). Coverage
+            is bounded strictly by our top-20% backtest: {FLOOR_PCT}% if only flagged &lt;100d
+            adoptions qualify, up to {CEIL_PCT}% if every long-stay pet were eventually adopted.
+            Payouts would be operated by PetFinder.my or a partnered Malaysian NGO as clinic/food
+            care credits — not cash to personal accounts — to stay aligned with rehoming policies
+            and avoid payment-licensing risk.
           </p>
         </div>
 

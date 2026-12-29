@@ -9,7 +9,7 @@ import {
 } from './bounty';
 
 describe('bountyForPet', () => {
-  it('targets long-waiting and high-risk pets with brand bounties', () => {
+  it('targets long-waiting and high-risk pets with care-credit bounties', () => {
     const shadow = SHELTER_PETS.find((p) => p.id === 'my-dog-003')!;
     const kopi = SHELTER_PETS.find((p) => p.id === 'my-dog-001')!;
     const nori = SHELTER_PETS.find((p) => p.id === 'my-cat-006')!;
@@ -50,15 +50,48 @@ describe('bountyForPet', () => {
     expect(res.brand).toBeNull();
   });
 
-  it('loads real empirical backtest metrics from bountyResults.json', () => {
+  it('cannot be gamed by degrading listing quality (Goodhart check)', () => {
+    const goodListing = {
+      ...SHELTER_PETS.find((p) => p.id === 'my-cat-004')!,
+      ageMonths: 3,
+      daysWaiting: 12,
+      vaccinated: true,
+      dewormed: true,
+      sterilized: true,
+      photoCount: 8,
+      adoptionFeeRm: 0,
+      story: 'Detailed, warm story about a vaccinated young cat who loves playing with children and naps in the sun.',
+    };
+    const degradedListing = {
+      ...goodListing,
+      photoCount: 1,
+      adoptionFeeRm: 150,
+      story: 'cat',
+    };
+    const zeroPhotoListing = {
+      ...SHELTER_PETS.find((p) => p.id === 'my-dog-003')!,
+      photoCount: 0,
+    };
+
+    const a = bountyForPet(goodListing);
+    const b = bountyForPet(degradedListing);
+    expect(b.waitRisk).toBe(a.waitRisk);
+    expect(b.eligible).toBe(false);
+    expect(bountyForPet(zeroPhotoListing).eligible).toBe(false);
+  });
+
+  it('loads real non-gameable backtest metrics and coverage bounds from bountyResults.json', () => {
     expect(BOUNTY_BACKTEST.rows).toBe(14993);
-    expect(BOUNTY_BACKTEST.policies.waitModel.liftVsRandom).toBeGreaterThan(2.0);
+    expect(BOUNTY_BACKTEST.nonGameableFeaturesOnly).toBe(true);
+    expect(BOUNTY_BACKTEST.policies.waitModel.liftVsRandom).toBeGreaterThan(1.9);
     expect(BOUNTY_BACKTEST.policies.waitModel.smallRescuerShare).toBeGreaterThan(0.6);
+    expect(BOUNTY_BACKTEST.coverageBounds.floor).toBeGreaterThan(0.1);
+    expect(BOUNTY_BACKTEST.coverageBounds.ceiling).toBeLessThan(0.4);
   });
 });
 
 describe('evaluateBountyClaim', () => {
-  it('releases the bounty when adopter voucher redemption and all checks pass', () => {
+  it('releases the care credit when adopter voucher redemption and all checks pass', () => {
     const verdict = evaluateBountyClaim({
       bountyRm: 80,
       adopterVoucherScanned: true,
@@ -73,7 +106,7 @@ describe('evaluateBountyClaim', () => {
     expect(verdict.checks.every((c) => c.passed)).toBe(true);
   });
 
-  it('holds payout when the rescuer clicks adopted without adopter voucher proof', () => {
+  it('holds credit when the rescuer clicks adopted without adopter voucher proof', () => {
     const verdict = evaluateBountyClaim({
       bountyRm: 80,
       adopterVoucherScanned: false,
@@ -118,15 +151,16 @@ describe('evaluateBountyClaim', () => {
 });
 
 describe('bountyEconomics', () => {
-  it('computes platform-wide monthly brand payouts net of transfer fees', () => {
+  it('computes platform-wide monthly care-credit volume with zero merchant MDR on bank/credit settlement', () => {
     const out = bountyEconomics({
       monthlyAdoptions: 412,
-      bountyCoveragePct: 50,
-      voucherClaimRatePct: 65,
+      bountyCoveragePct: 25,
+      voucherClaimRatePct: 45,
       avgBountyRm: 80,
     });
-    expect(out.fundedAdoptions).toBe(134);
-    expect(out.grossRm).toBe(10720);
-    expect(out.reachRm).toBeGreaterThan(10600);
+    expect(out.fundedAdoptions).toBe(46);
+    expect(out.grossRm).toBe(3680);
+    expect(out.transferFeesRm).toBe(0);
+    expect(out.reachRm).toBe(3680);
   });
 });

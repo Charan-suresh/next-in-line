@@ -89,40 +89,47 @@ export function Evidence() {
       </header>
       <div className="evidence">
         <article className="evidence-wide">
-          <h3>Where should brand bounties go? Over twice as many long-waiting pets.</h3>
+          <h3>Where should brand bounties go? Nearly twice as many long-waiting pets — without gaming.</h3>
           <div className="rmse">
             <p>
               <strong>{pct(bounty.policies.waitModel.longWaitShare)}</strong> of top-20% listings
-              picked by our Wait Model waited past 100 days ({bounty.policies.waitModel.liftVsRandom.toFixed(2)}× random)
+              picked by our non-gameable Wait Model waited past 100 days (
+              {bounty.policies.waitModel.liftVsRandom.toFixed(2)}× random)
             </p>
             <p>
               <strong>{pct(bounty.policies.waitModel.smallRescuerShare)}</strong> of those bounties
               went to 1–2 pet individual rescuers, vs {pct(bounty.policies.random.smallRescuerShare)}{' '}
-              for uniform / random ({pct(bounty.policies.random.longWaitShare)} long-wait) and{' '}
+              for random ({pct(bounty.policies.random.longWaitShare)} long-wait) and{' '}
               {pct(bounty.policies.oldest.longWaitShare)} for oldest-first
             </p>
           </div>
           <p>
-            Tested with 5-fold GroupKFold across {fmt(bounty.rows)} real PetFinder.my listings from{' '}
-            {fmt(bounty.rescuers)} unseen rescuers (tabular AUC {bounty.unseenRescuerAuc.toFixed(3)},
-            cutoff {bounty.threshold.toFixed(3)}). A 1,000-resample rescuer-clustered bootstrap puts
-            the 95% confidence gain over random at +{Math.round(bounty.gain95[0] * 100)} to +
-            {Math.round(bounty.gain95[1] * 100)} percentage points. This shows targeting efficiency on
-            historical listings; real-world adoption lift requires a live pilot on PetFinder.my.
+            Tested with 5-fold GroupKFold across {fmt(bounty.rows)} PetFinder.my listings (2017–2019)
+            from {fmt(bounty.rescuers)} unseen rescuers using <strong>non-gameable tabular traits
+            only</strong> (AUC {bounty.unseenRescuerAuc.toFixed(3)}, cutoff {bounty.threshold.toFixed(3)};
+            excludes PhotoAmt, Description and Fee so degrading a listing never raises eligibility).
+            Rescuer-clustered bootstrap 95% gain over random: +
+            {Math.round(bounty.gain95[0] * 100)} to +{Math.round(bounty.gain95[1] * 100)} percentage
+            points. Implied adoption coverage under this rule is{' '}
+            {pct(bounty.coverageBounds.floor)}–{pct(bounty.coverageBounds.ceiling)}. Real-world
+            adoption lift (uplift) is not yet measured and requires a live pilot.
           </p>
         </article>
         <article className="evidence-wide">
-          <h3>Why Welcome Bounties beat upfront fees — and why small, regional rescuers wait longest.</h3>
+          <h3>Observational bottlenecks in 2017–2019 PetFinder.my listings</h3>
           <div className="insight-grid">
             <div>
               <strong>
-                {pct(insights.feeTrap.localDogsFree.longWaitShare)} →{' '}
+                {pct(insights.feeTrap.localDogsFree.longWaitShare)} vs{' '}
                 {pct(insights.feeTrap.localDogsFee51To150.longWaitShare)}
               </strong>
               <p>
-                Local mixed dogs (3+ months) waiting &gt;100 days at RM 0 vs RM 51–150 upfront fee,
-                even though {pct(insights.soloRescuers.vettedShareOfLongWait)} of long-stay pets are
-                already vaccinated or sterilized.
+                Local mixed dogs (3m+) waiting &gt;100d at RM 0 ({fmt(insights.feeTrap.localDogsFree.n)}{' '}
+                pets, {fmt(insights.feeTrap.localDogsFree.rescuers)} rescuers) vs RM 51–150 (
+                {fmt(insights.feeTrap.localDogsFee51To150.n)} pets,{' '}
+                {fmt(insights.feeTrap.localDogsFee51To150.rescuers)} rescuers).{' '}
+                {pct(insights.soloRescuers.vettedShareOfLongWait)} of long-stay pets were already
+                vetted, yet {pct(insights.soloRescuers.zeroFeeShareOverall)} listed at RM 0.
               </p>
             </div>
             <div>
@@ -130,9 +137,10 @@ export function Evidence() {
                 {pct(insights.byState[0].longWaitShare)} vs {pct(insights.byState[5].longWaitShare)}
               </strong>
               <p>
-                Long-stay share in Selangor ({pct(insights.byState[0].longWaitShare)}) vs Melaka (
-                {pct(insights.byState[5].longWaitShare)}), Negeri Sembilan (
-                {pct(insights.byState[4].longWaitShare)}) and Penang (
+                Long-stay share in Selangor ({fmt(insights.byState[0].listings)} pets,{' '}
+                {fmt(insights.byState[0].rescuers)} rescuers) vs Melaka (
+                {fmt(insights.byState[5].listings)} pets, {fmt(insights.byState[5].rescuers)}{' '}
+                rescuers), Negeri Sembilan ({pct(insights.byState[4].longWaitShare)}) and Penang (
                 {pct(insights.byState[3].longWaitShare)}).
               </p>
             </div>
@@ -142,18 +150,19 @@ export function Evidence() {
                 {pct(insights.visibilityTraps.genericOrMissingName.longWaitShare)}
               </strong>
               <p>
-                Long-stay share for Chinese-text descriptions ({fmt(insights.visibilityTraps.chineseText.n)}{' '}
-                listings) and unnamed/generic-name listings (
-                {fmt(insights.visibilityTraps.genericOrMissingName.n)} listings) — flagged live for
-                rescuers.
+                Long-stay share associated with Chinese-text descriptions (
+                {fmt(insights.visibilityTraps.chineseText.n)} pets,{' '}
+                {fmt(insights.visibilityTraps.chineseText.rescuers)} rescuers) and unnamed/generic
+                listings ({fmt(insights.visibilityTraps.genericOrMissingName.n)} pets,{' '}
+                {fmt(insights.visibilityTraps.genericOrMissingName.rescuers)} rescuers).
               </p>
             </div>
           </div>
           <p>
-            Measured across all {fmt(insights.rows)} PetFinder.my listings ({fmt(insights.rescuers)}{' '}
-            rescuers; {pct(insights.soloRescuers.onePetRescuerShare)} listed only 1 pet). These are
-            observational patterns — not controlled trials — which is why our rescuer alerts present
-            them as transparent guidance rather than guaranteed outcomes.
+            Measured across {fmt(insights.rows)} listings from {fmt(insights.rescuers)} rescuers (
+            {pct(insights.soloRescuers.onePetRescuerShare)} listed only 1 pet). These are
+            observational associations from 2017–2019 data — rescuer type can confound fee and
+            regional differences — so rescuer alerts present them as context, not causal claims.
           </p>
         </article>
         <article className="evidence-wide">
@@ -195,19 +204,19 @@ export function Evidence() {
           </p>
         </article>
         <article>
-          <h3>Can someone farm fake adoptions? Guarded, unproven live.</h3>
-          <Scale
-            marks={[
-              { label: 'Two-party voucher + velocity rules', auc: 1.0, main: true },
-              { label: 'Cadence logistic model (simulated)', auc: bot.cvAucLogistic },
-            ]}
-          />
+          <h3>Fraud &amp; bot resistance: prototype rules, unproven live.</h3>
           <p>
-            After Malaysia’s 2024 fake DuitNow QR code scams hit local shelters, two-party proof
-            protects both brands and everyday donors. Payouts require adopter voucher redemption plus
-            minimum listing age (3 days), weekly claim caps, duplicate locks and human-cadence
-            checks. The cadence model was tested only on {fmt(bot.syntheticSessions)} simulated
-            sessions — real fraud patterns must be monitored during a live pilot.
+            <strong>Simulated cadence check only (not real-world evidence):</strong> a logistic
+            classifier trained on {fmt(bot.syntheticSessions)} synthetic sessions scored{' '}
+            {bot.cvAucLogistic.toFixed(3)} AUC against our own synthetic scripts — circular by
+            design and expected to drop sharply on live traffic.
+          </p>
+          <p>
+            For bounties, browser rules check listing age (≥3 days), duplicate locks, weekly pace,
+            and live interaction timing. Known gaps: client-side checks can be bypassed and cannot
+            stop friend-collusion. Production requires server-side enforcement, clinic/retail
+            voucher redemption with adopter phone/IC checks, care-credit (non-cash) payouts, and an
+            annual cap per unverified solo rescuer.
           </p>
           <FraudDemo />
         </article>

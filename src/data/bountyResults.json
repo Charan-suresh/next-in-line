@@ -3,8 +3,19 @@
   "rescuers": 5595,
   "budgetShare": 0.2,
   "fundedListings": 2999,
-  "unseenRescuerAuc": 0.7597,
+  "nonGameableFeaturesOnly": true,
+  "excludedFeatures": [
+    "PhotoAmt",
+    "Description",
+    "Fee"
+  ],
+  "unseenRescuerAuc": 0.7446,
   "threshold": 0.4584,
+  "coverageBounds": {
+    "floor": 0.1269,
+    "ceiling": 0.3713,
+    "midpoint": 0.2491
+  },
   "policies": {
     "random": {
       "longWaitShare": 0.2799,
@@ -12,18 +23,18 @@
       "liftVsRandom": 1.0
     },
     "oldest": {
-      "longWaitShare": 0.4021,
-      "smallRescuerShare": 0.5058,
-      "liftVsRandom": 1.44
+      "longWaitShare": 0.3971,
+      "smallRescuerShare": 0.5085,
+      "liftVsRandom": 1.42
     },
     "waitModel": {
-      "longWaitShare": 0.5722,
-      "smallRescuerShare": 0.6442,
-      "liftVsRandom": 2.04
+      "longWaitShare": 0.5432,
+      "smallRescuerShare": 0.6572,
+      "liftVsRandom": 1.94
     }
   },
   "gain95": [
-    0.268,
-    0.3179
+    0.2394,
+    0.2894
   ]
 }

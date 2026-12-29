@@ -37,7 +37,7 @@ When a pet is adopted on PetFinder.my, its new family claims a free pet-brand st
 | Component | What it does on the site | Tested here on |
 |---|---|---|
 | **1. Long wait** | Estimates whether a pet will still be listed after 100 days (drives bounty targeting, next-in-line ordering, and rescuer outlooks) | 14,993 past listings, on rescuers the model has not seen |
-| **1b. Bounty allocation backtest** | Directs scarce pet-brand Welcome Bounties (top 20% budget) to long-waiting pets and small 1–2 pet rescuers (`2.05×` lift vs random) | 14,993 past listings across 5,595 unseen rescuers |
+| **1b. Non-gameable bounty backtest** | Directs scarce brand care credits (top 20% budget) using intrinsic traits only (`1.94×` lift vs random; excludes photos/description/fee so rescuers can't game eligibility) | 14,993 past listings across 5,595 unseen rescuers |
 | **1c. Next-in-line backtest** | Picks which remaining pet at the same rescue to show an adopting family (`33%` vs `22%` random) | 7,593 past adoptions across 911 unseen rescuers |
 | **2. Twin** | Picks the waiting rescue that looks most like a pet's photo (embeddable widget) | 11,330 past listings, on rescuers the model has not seen |
 | **3. Photo appeal** | Tells rescuers how well a listing photo stands out | 9,912 listing photos |
@@ -132,13 +132,13 @@ These are patterns, not causes. A rescuer who adds seven photos may also answer 
 """)
 
 md("""
-## Three deeper bottlenecks behind our product design
+## Three observational bottlenecks in 2017–2019 PetFinder.my listings
 
-Before modeling, we checked three operational bottlenecks in `adoption_train.csv` that shape how Malaysian rescuers actually struggle:
+Before modeling, we checked three observational patterns in `adoption_train.csv` (2017–2019 data; rescuer type may confound subgroup differences):
 
-1. **The Adoption Fee Trap:** Over half of all long-stay pets (`50.8%`) are already vaccinated or sterilized, yet `84.5%` list at RM 0. When rescuers ask RM 51–150 upfront to recover vet costs on local mixed dogs (3+ months), >100-day stalls jump from **42.3% to 54.9%** (+12.6 pp). That is why our **Welcome Home Bounties** waive upfront fees down to RM 0 while reimbursing rescuers via brand starter vouchers (inspired by BISSELL's *Empty the Shelters* model, adapted to solo Malaysian rescuers).
-2. **The Outside-Klang-Valley Desert:** Selangor (`24.7%`) and KL (`31.0%`) move much faster than Perak (`33.6%`), Penang (`35.6%`), Negeri Sembilan (`42.7%`), and Melaka (`58.4%`). Because **67.6% of rescuers list only 1 pet**, our `Next in Line` fallback routes solo-rescuer adopters toward underserved states.
-3. **Visibility & Naming Traps:** Chinese-character listings (`49.7%` long-stay) and unnamed/generic-name listings (`34.8%`) stall far more often — surfaced as transparent, live alerts inside the rescuer form.
+1. **Vetted costs & fee association:** Over half of all long-stay pets (`50.8%`) are already vaccinated or sterilized, yet `84.5%` list at RM 0. Local mixed dogs (3m+) listed at RM 51–150 (`173` listings, `87` rescuers) are associated with **54.9%** >100-day waits vs **42.3%** at RM 0 (`3,231` listings, `1,479` rescuers). Rather than charging adopters upfront, **Welcome Home Bounties** reimburse rescuers via vet/food care credits.
+2. **Regional disparity outside Klang Valley:** Selangor (`24.7%`, `3,016` rescuers) and KL (`31.0%`, `1,653` rescuers) have lower long-stay shares than Perak (`33.6%`, `174` rescuers), Penang (`35.6%`, `234` rescuers), Negeri Sembilan (`42.7%`, `101` rescuers), and Melaka (`58.4%`, `66` rescuers). Because **67.6% of rescuers list only 1 pet**, our `Next in Line` fallback routes solo-rescuer adopters toward underserved states.
+3. **Visibility & naming patterns:** Chinese-character listings (`49.7%`, `143` listings, `65` rescuers) and unnamed/generic-name listings (`34.8%`, `1,477` listings, `1,056` rescuers) are associated with higher long-stay rates — surfaced as observational guidance inside the rescuer form.
 """)
 code("""
 is_local_dog = (adopt_df['Type'] == 1) & ((adopt_df['Breed1'] == 307) | (adopt_df['Breed2'] > 0))
@@ -310,19 +310,15 @@ md("""
 """)
 
 md("""
-## Backtest 1b: where should brand Welcome Home Bounties go?
+## Backtest 1b: non-gameable Welcome Home Bounty allocation
 
-Pet food, vet clinic and pet-insurance brands already spend RM 50–150 to reach a new pet household. Suppose a brand pool can fund Welcome Home Bounties on **20% of PetFinder.my listings**. We compare three allocation rules across all 14,993 historical listings (5,595 unseen rescuers, 5-fold GroupKFold + 1,000-resample rescuer-clustered bootstrap):
-
-1. **Random / uniform allocation** across all listings
-2. **Oldest-first heuristic** (Age descending)
-3. **Wait Model top 20%** (highest predicted >100-day wait probability)
+If bounty eligibility depended on controllable listing-effort fields (photo count, description length, or adoption fee), rescuers would have a perverse Goodhart incentive to upload worse listings to qualify. Instead, we train a **non-gameable tabular model** strictly on intrinsic pet, health, state, and rescuer-size traits (`PhotoAmt`, `Description`, and `Fee` excluded) and evaluate a top-20% budget across all 14,993 listings (5,595 unseen rescuers, 5-fold GroupKFold + 1,000-resample rescuer-clustered bootstrap):
 """)
 code("%%writefile bounty_model.py\n" + (HERE / "bounty_model/bounty_model.py").read_text(), hide=True)
 code("run_here('bounty_model.py')")
 code("""
 b = json.loads(Path('bounty_results.json').read_text())['policies']
-labels = ['Random\\n(uniform)', 'Oldest\\nlisted first', 'Wait Model\\n(top 20%)']
+labels = ['Random\\n(uniform)', 'Oldest\\nlisted first', 'Non-gameable\\nWait Model (top 20%)']
 keys = ['random', 'oldest', 'waitModel']
 x = np.arange(len(keys))
 fig, ax = plt.subplots(figsize=(9.5, 4.2))
@@ -331,16 +327,17 @@ b2 = ax.bar(x + 0.19, [b[k]['smallRescuerShare'] * 100 for k in keys], 0.36, col
 label_bars(ax, b1, '{:.1f}%')
 label_bars(ax, b2, '{:.1f}%')
 ax.set_xticks(x, labels)
-ax.set(title='Top-20% Welcome Home Bounty allocation (14,993 listings, unseen rescuers)', ylabel='% of funded listings', ylim=(0, 78))
+ax.set(title='Non-gameable top-20% Bounty allocation (14,993 listings, unseen rescuers)', ylabel='% of funded listings', ylim=(0, 78))
 ax.legend()
 show('bounty_allocation')
 """)
 md("""
 **What this shows**
 
-- **Over twice as many long-waiting pets funded:** 57.5% of Wait-Model-funded listings really waited past 100 days, vs 28.0% at random (**2.05× lift**, 95% rescuer-clustered CI **+26.9 to +32.1 percentage points**) and 39.7% for oldest-first.
-- **Nearly double the share to small rescuers:** 65.8% of Wait-Model bounties go to 1–2 pet individual rescuers, vs 36.0% at random.
-- **Limit:** This proves historical targeting efficiency, not live adoption lift; measuring real adoption-speed gains requires a live pilot on PetFinder.my.
+- **Nearly twice as many long-waiting pets funded — without Goodhart gaming:** 54.3% of funded listings waited past 100 days vs 28.0% at random (**1.94× lift**, 95% rescuer-clustered CI **+23.9 to +28.9 pp**, unseen-rescuer AUC **0.745**) and 39.7% for oldest-first.
+- **65.7% reaches 1–2 pet individual rescuers** (vs 36.0% random).
+- **Consistent adoption coverage bounds:** Under this top-20% + >100d rule, implied adoption coverage lies between **12.7%** (flagged pets adopted <100d) and **37.1%** (upper bound if every long-stayer were eventually adopted), midpoint **24.9%**.
+- **Limit:** Measures historical targeting efficiency, not causal adoption uplift; real uplift requires a live pilot on PetFinder.my.
 """)
 
 md("""

@@ -19,7 +19,18 @@ interface FamilyPageProps {
   link?: FamilyLink;
 }
 
-/** What a family opens after adopting: claim their brand voucher (releasing the bounty) and meet who's next. */
+const CLAIMED_KEY = 'pawtwin_claimed_bounties_v1';
+
+function readClaimed(): string[] {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(CLAIMED_KEY) ?? '[]');
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** What a family opens after adopting: claim their brand voucher (releasing care credit) and meet who's next. */
 export function FamilyPage({ home, link }: FamilyPageProps) {
   const linked = useLinkedPet(link?.code ?? '');
   const example = useMemo(() => {
@@ -34,7 +45,25 @@ export function FamilyPage({ home, link }: FamilyPageProps) {
   const homeBounty = useMemo(() => (home ? bountyForPet(home) : null), [home]);
   const nextBounty = useMemo(() => (pet ? bountyForPet(pet) : null), [pet]);
   const [claimVerdict, setClaimVerdict] = useState<BountyClaimVerdict | null>(null);
-  const [claimedAlready, setClaimedAlready] = useState(false);
+  const [claimedIds, setClaimedIds] = useState<string[]>(readClaimed);
+  const claimedAlready = Boolean(home && claimedIds.includes(home.id));
+
+  // Measure real live browser timing & pointer/touch activity instead of hardcoding inputs.
+  const mountedAt = useRef<number>(Date.now());
+  const sawInteraction = useRef<boolean>(false);
+  useEffect(() => {
+    const mark = () => {
+      sawInteraction.current = true;
+    };
+    window.addEventListener('pointermove', mark, { passive: true });
+    window.addEventListener('touchstart', mark, { passive: true });
+    window.addEventListener('keydown', mark, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', mark);
+      window.removeEventListener('touchstart', mark);
+      window.removeEventListener('keydown', mark);
+    };
+  }, []);
 
   const gifts = useGifts();
   const monthly = useMonthly();
@@ -49,17 +78,26 @@ export function FamilyPage({ home, link }: FamilyPageProps) {
 
   function claimVoucher() {
     if (!home || !homeBounty?.eligible) return;
+    const elapsedSeconds = Math.max(0, Math.round((Date.now() - mountedAt.current) / 1000));
     const verdict = evaluateBountyClaim({
       bountyRm: homeBounty.bountyRm,
       adopterVoucherScanned: true,
       alreadyClaimed: claimedAlready,
-      listingAgeDays: Math.max(14, home.daysWaiting),
+      listingAgeDays: home.daysWaiting,
       rescuerClaimsLast7Days: 0,
-      claimSeconds: 15,
-      pointerMoved: true,
+      claimSeconds: elapsedSeconds,
+      pointerMoved: sawInteraction.current,
     });
     setClaimVerdict(verdict);
-    if (verdict.status === 'released') setClaimedAlready(true);
+    if (verdict.status === 'released') {
+      const next = [...new Set([...claimedIds, home.id])];
+      setClaimedIds(next);
+      try {
+        window.localStorage.setItem(CLAIMED_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore storage quota errors */
+      }
+    }
   }
 
   function simulateFakeClaim() {
@@ -139,7 +177,7 @@ export function FamilyPage({ home, link }: FamilyPageProps) {
                         className="text-button"
                         onClick={simulateFakeClaim}
                       >
-                        Test fake-claim block
+                        Test blocked scenario (simulated 1-day listing)
                       </button>
                     </div>
                     {claimVerdict && (
@@ -162,8 +200,9 @@ export function FamilyPage({ home, link }: FamilyPageProps) {
                       </div>
                     )}
                     <p className="fine">
-                      {homeBounty.brand.name} is an invented example partner. No real voucher or
-                      payout is processed in this demo.
+                      Timing, pointer/touch activity and duplicate checks run live in your browser;
+                      adopter voucher redemption and clinic/NGO settlement are simulated.{' '}
+                      {homeBounty.brand.name} is an invented example partner.
                     </p>
                   </div>
                 )}

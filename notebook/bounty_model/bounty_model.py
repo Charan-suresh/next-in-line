@@ -1,22 +1,28 @@
 """
-B2B Welcome Home Bounty Allocation Backtest
-===========================================
-Suppose a Malaysian pet-food, vet-clinic, or pet-insurance sponsor funds a fixed
-share (20%) of PetFinder.my listings with a RM 80 Welcome Home Bounty (paid to the
-rescuer upon verified adoption + starter-voucher claim).
+B2B Welcome Home Bounty Allocation Backtest (Non-Gameable Eligibility)
+======================================================================
+Suppose a Malaysian pet-food, vet-clinic, or pet-care brand funds a fixed
+share (20%) of PetFinder.my listings with a RM 80 Welcome Home Bounty
+(vet/food care credit reimbursed to the rescuer upon verified adoption +
+adopter starter-voucher redemption).
 
-Which listings should receive the limited sponsor budget?
-We compare four allocation policies on 14,993 historical PetFinder.my listings
+ANTI-GOODHART DESIGN:
+Eligibility is computed strictly from intrinsic pet, health, state, and
+rescuer-size traits — EXCLUDING controllable listing-effort fields
+(PhotoAmt, Description length/words, and Fee) so a rescuer can never game
+bounty eligibility by deleting photos, shortening a story, or raising a fee.
+
+We compare allocation policies on 14,993 historical PetFinder.my listings
 using 5-fold GroupKFold by RescuerID (the model never sees the rescuer it scores):
   1. Random / uniform allocation (baseline)
   2. Oldest-first heuristic (Age descending)
-  3. Wait-Model targeting (top 20% predicted >100-day wait probability)
-  4. Best possible (oracle upper bound)
+  3. Non-gameable Wait Model (top 20% predicted >100-day wait probability)
 
 Metrics (with 95% rescuer-clustered bootstrap confidence intervals):
-  - longWaitShare: share of sponsor RM reaching true >100-day pets (AdoptionSpeed == 4)
-  - smallRescuerShare: share of sponsor RM reaching 1-2 pet individual rescuers
+  - longWaitShare: share of bounties reaching true >100-day pets (AdoptionSpeed == 4)
+  - smallRescuerShare: share of bounties reaching 1-2 pet individual rescuers
   - liftVsRandom: ratio of longWaitShare to random baseline
+  - coverageBounds: implied adoption-coverage floor (flagged <100d adoptions) & ceiling
 """
 
 from __future__ import annotations
@@ -55,9 +61,8 @@ def find_adoption_csv() -> Path:
     raise FileNotFoundError("Could not locate Adoption Prediction train.csv")
 
 
-def build_features(df: pd.DataFrame) -> pd.DataFrame:
-    story = df["Description"].fillna("").astype(str).str.replace(r"\s+", " ", regex=True).str.strip()
-    short = story.str.slice(0, 800)
+def build_non_gameable_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Intrinsic pet, medical, state, and rescuer traits only (excludes PhotoAmt, Description, Fee)."""
     local_breeds = [307, 264, 265, 266]
     is_dog = df["Type"] == 1
     rescuer_counts = df["RescuerID"].map(df["RescuerID"].value_counts())
@@ -71,10 +76,6 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
         "vaccinated": df["Vaccinated"] == 1,
         "dewormed": df["Dewormed"] == 1,
         "healthy": df["Health"] == 1,
-        "feeRm": df["Fee"].clip(0, 5000),
-        "photos": df["PhotoAmt"].clip(0, 30),
-        "storyChars": short.str.len(),
-        "storyWords": short.str.split().str.len(),
         "selangor": df["State"] == 41326,
         "kualaLumpur": df["State"] == 41401,
         "pets": df["Quantity"],
@@ -93,7 +94,7 @@ def main() -> None:
     who = df["RescuerID"].to_numpy()
     rescuer_counts = df["RescuerID"].map(df["RescuerID"].value_counts()).to_numpy()
     small_rescuer = (rescuer_counts <= 2).astype(int)
-    X = build_features(df)
+    X = build_non_gameable_features(df)
 
     # Unseen-rescuer 5-fold CV
     oof = np.zeros(len(df))
@@ -114,7 +115,6 @@ def main() -> None:
     k = int(round(len(df) * BUDGET_SHARE))
 
     rng = np.random.default_rng(SEED)
-    random_idx = rng.choice(len(df), size=k, replace=False)
     oldest_idx = np.argsort(-df["Age"].to_numpy())[:k]
     model_idx = np.argsort(-oof)[:k]
 
@@ -125,7 +125,6 @@ def main() -> None:
     threshold = float(np.partition(oof, -k)[-k])
     picked_model = oof >= threshold
 
-    # Pre-aggregate counts per rescuer for fast exact clustered bootstrap
     r_tot = np.bincount(inv, minlength=n_rescuers)
     r_pos = np.bincount(inv, weights=y, minlength=n_rescuers)
     r_sel = np.bincount(inv, weights=picked_model.astype(float), minlength=n_rescuers)
@@ -148,13 +147,29 @@ def main() -> None:
             "liftVsRandom": round(lw / float(y.mean()), 2),
         }
 
+    # Mathematically consistent adoption coverage bounds:
+    # - Floor: only flagged pets adopted within 100 days / all <100d adoptions
+    # - Ceiling: flagged <100d adoptions + all >100d pets (if every long-stayer were eventually adopted) / all listings
+    adopted_under_100 = int((y == 0).sum())
+    flagged_adopted_under_100 = int((picked_model & (y == 0)).sum())
+    total_long_wait = int((y == 1).sum())
+    coverage_floor = flagged_adopted_under_100 / max(1, adopted_under_100)
+    coverage_ceiling = (flagged_adopted_under_100 + total_long_wait) / len(df)
+
     results = {
         "rows": int(len(df)),
         "rescuers": int(n_rescuers),
         "budgetShare": BUDGET_SHARE,
         "fundedListings": k,
+        "nonGameableFeaturesOnly": True,
+        "excludedFeatures": ["PhotoAmt", "Description", "Fee"],
         "unseenRescuerAuc": round(auc, 4),
         "threshold": round(threshold, 4),
+        "coverageBounds": {
+            "floor": round(coverage_floor, 4),
+            "ceiling": round(coverage_ceiling, 4),
+            "midpoint": round((coverage_floor + coverage_ceiling) / 2, 4),
+        },
         "policies": {
             "random": {
                 "longWaitShare": round(float(y.mean()), 4),

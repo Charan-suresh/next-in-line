@@ -1,6 +1,6 @@
 import bountyData from '../data/bountyResults.json';
 import type { ShelterPet } from '../types';
-import { waitChance } from './waitModel';
+import { photosOn, waitChance } from './waitModel';
 
 export interface BrandPartner {
   id: 'kibblecare' | 'pawsvet' | 'furshield';
@@ -14,7 +14,8 @@ export interface BrandPartner {
 
 /**
  * Invented Malaysian pet-brand partners for this demonstration (no real company
- * endorsed this demo; brands fund adopter starter vouchers from acquisition budgets).
+ * has signed on). In production, payouts settle as vet/food care credits (not
+ * cash to personal accounts) via PetFinder.my or a partnered Malaysian NGO.
  */
 export const BRAND_PARTNERS: Record<BrandPartner['id'], BrandPartner> = {
   pawsvet: {
@@ -49,6 +50,10 @@ export const BRAND_PARTNERS: Record<BrandPartner['id'], BrandPartner> = {
 export const BOUNTY_THRESHOLD = bountyData.threshold;
 export const BOUNTY_BACKTEST = bountyData;
 
+/** Fixed neutral story/effort defaults so rescuers can never game bounty eligibility by degrading a listing. */
+const NEUTRAL_STORY =
+  'Rescued local pet currently waiting for a safe, permanent home in Malaysia. Friendly with caregivers and ready to meet potential adopters.';
+
 export interface PetBounty {
   eligible: boolean;
   flaggedByModel: boolean;
@@ -57,9 +62,9 @@ export interface PetBounty {
   threshold: number;
   brand: BrandPartner | null;
   bountyRm: number;
-  /** How much of the pet's upfront adoption fee this bounty waives down to RM 0 (BISSELL-style). */
+  /** How much of the pet's upfront adoption fee this bounty can offset down to RM 0. */
   feeWaivedRm: number;
-  /** Plainspoken summary of how this bounty fixes the rescuer's vet-recovery vs upfront-fee dilemma. */
+  /** Plainspoken summary of how this care-credit reimbursement helps the rescuer. */
   feeSummary: string;
   voucherCode: string | null;
   reason: string;
@@ -72,15 +77,50 @@ function makeVoucherCode(prefix: string, pet: ShelterPet): string {
 }
 
 /**
- * Assigns a brand-funded Welcome Home Bounty when our Wait Model places a pet
- * in the top 20% risk tier (cutoff from the 14,993-pet unseen-rescuer backtest)
- * or when the pet has already crossed 100 days waiting.
+ * Computes non-gameable wait risk strictly from intrinsic pet, health, state,
+ * and rescuer traits — neutralizing controllable listing-effort fields
+ * (photoCount, story length, adoptionFeeRm, and cover-photo quality) so
+ * deleting photos or writing a bad listing can never raise bounty eligibility.
+ */
+export function nonGameableWaitRisk(pet: ShelterPet): number {
+  const neutralized: ShelterPet = {
+    ...pet,
+    adoptionFeeRm: 0,
+    story: NEUTRAL_STORY,
+    photoCount: 3,
+    look: undefined,
+  };
+  return waitChance(neutralized, { photoCount: 3, longStory: false });
+}
+
+/**
+ * Assigns a brand-funded Welcome Home Bounty (vet/food care credit) when the
+ * non-gameable Wait Model places a pet in the top 20% risk tier (cutoff from
+ * our 14,993-pet unseen-rescuer backtest) or when the pet has crossed 100 days.
+ * Listings with 0 photos are excluded so rescuers cannot withhold photos to qualify.
  */
 export function bountyForPet(pet: ShelterPet): PetBounty {
-  const waitRisk = waitChance(pet);
-  const flaggedByModel = waitRisk >= BOUNTY_THRESHOLD;
-  const passed100Days = pet.daysWaiting >= 100;
+  const waitRisk = nonGameableWaitRisk(pet);
+  const hasPhoto = photosOn(pet) >= 1;
+  const flaggedByModel = hasPhoto && waitRisk >= BOUNTY_THRESHOLD;
+  const passed100Days = hasPhoto && pet.daysWaiting >= 100;
   const eligible = flaggedByModel || passed100Days;
+
+  if (!hasPhoto) {
+    return {
+      eligible: false,
+      flaggedByModel: false,
+      passed100Days: false,
+      waitRisk,
+      threshold: BOUNTY_THRESHOLD,
+      brand: null,
+      bountyRm: 0,
+      feeWaivedRm: 0,
+      feeSummary: '',
+      voucherCode: null,
+      reason: 'Add at least 1 photo to qualify — listings without photos are excluded to prevent gaming.',
+    };
+  }
 
   if (!eligible) {
     return {
@@ -94,7 +134,7 @@ export function bountyForPet(pet: ShelterPet): PetBounty {
       feeWaivedRm: 0,
       feeSummary: '',
       voucherCode: null,
-      reason: `Wait model puts ${pet.name} at ${Math.round(waitRisk * 100)}%, below the ${Math.round(BOUNTY_THRESHOLD * 100)}% bounty cutoff.`,
+      reason: `Non-gameable wait risk is ${Math.round(waitRisk * 100)}%, below the ${Math.round(BOUNTY_THRESHOLD * 100)}% top-20% cutoff.`,
     };
   }
 
@@ -108,11 +148,11 @@ export function bountyForPet(pet: ShelterPet): PetBounty {
   const feeWaivedRm = pet.adoptionFeeRm > 0 ? Math.min(pet.adoptionFeeRm, brand.bountyRm) : 0;
   const feeSummary =
     feeWaivedRm > 0
-      ? `Drops adopter’s RM ${pet.adoptionFeeRm} fee to RM ${Math.max(0, pet.adoptionFeeRm - feeWaivedRm)} while reimbursing ${pet.shelterName} RM ${brand.bountyRm}.`
-      : `Keeps adoption RM 0 upfront for the family while reimbursing ${pet.shelterName} RM ${brand.bountyRm} for vet & food costs.`;
+      ? `Offsets RM ${feeWaivedRm} of the upfront fee while crediting ${pet.shelterName} RM ${brand.bountyRm} in vet/food care credit.`
+      : `Reimburses ${pet.shelterName} RM ${brand.bountyRm} in vet/food care credit (not cash) while adoption stays RM 0 upfront.`;
 
   const reason = flaggedByModel
-    ? `Wait model flags a ${Math.round(waitRisk * 100)}% chance of waiting past 100 days (top 20% cutoff: ${Math.round(BOUNTY_THRESHOLD * 100)}%).`
+    ? `Non-gameable wait risk is ${Math.round(waitRisk * 100)}% (top-20% cutoff: ${Math.round(BOUNTY_THRESHOLD * 100)}%; photo count, story & fee excluded).`
     : `${pet.name} has already waited ${pet.daysWaiting} days, past the 100-day mark.`;
 
   return {
@@ -156,27 +196,28 @@ export interface BountyClaimVerdict {
 }
 
 /**
- * Checks an adoption-day bounty claim before releasing brand funds to a rescuer.
- * Requires two-party proof (rescuer handoff + adopter voucher redemption) plus
- * listing-age, velocity, and human-interaction checks.
+ * Prototype fraud-resistance gate for an adoption-day bounty claim.
+ * Note: Client-side checks can be bypassed in a browser and cannot by themselves
+ * stop friend-collusion; production requires server-side enforcement, clinic/retail
+ * redemption with adopter phone/IC check, and annual caps per unverified rescuer.
  */
 export function evaluateBountyClaim(claim: BountyClaimInput): BountyClaimVerdict {
   const checks: BountyCheckItem[] = [
     {
       id: 'voucher',
-      label: 'Adopter redeemed starter voucher',
+      label: 'Adopter redeemed starter voucher (simulated in demo)',
       passed: claim.adopterVoucherScanned,
       detail: claim.adopterVoucherScanned
-        ? 'Adopter confirmed handover and claimed the starter voucher.'
-        : 'Waiting for the new family to redeem their voucher before payout.',
+        ? 'Adopter voucher redemption recorded (in production: verified at clinic/retailer).'
+        : 'Held until the adopter redeems their starter voucher.',
     },
     {
       id: 'duplicate',
-      label: 'Single payout per listing',
+      label: 'Single care credit per listing',
       passed: !claim.alreadyClaimed,
       detail: claim.alreadyClaimed
-        ? 'A bounty has already been paid for this pet.'
-        : 'No prior bounty paid on this listing.',
+        ? 'A care credit was already claimed for this pet.'
+        : 'No prior claim recorded on this listing.',
     },
     {
       id: 'age',
@@ -189,28 +230,28 @@ export function evaluateBountyClaim(claim: BountyClaimInput): BountyClaimVerdict
     },
     {
       id: 'velocity',
-      label: 'Rescuer weekly claim pace',
+      label: 'Rescuer claim cap (<3 per 7 days; 2/yr unverified)',
       passed: claim.rescuerClaimsLast7Days < 3,
       detail:
         claim.rescuerClaimsLast7Days < 3
           ? `${claim.rescuerClaimsLast7Days} other claims in the past 7 days.`
-          : `${claim.rescuerClaimsLast7Days} claims in 7 days — flagged for manual review.`,
+          : `${claim.rescuerClaimsLast7Days} claims in 7 days — held for manual review.`,
     },
     {
       id: 'human',
-      label: 'Human confirmation cadence',
-      passed: claim.claimSeconds >= 4 && claim.pointerMoved,
+      label: 'Live interaction check (≥2s & pointer/touch)',
+      passed: claim.claimSeconds >= 2 && claim.pointerMoved,
       detail:
-        claim.claimSeconds >= 4 && claim.pointerMoved
-          ? `Confirmed naturally in ${claim.claimSeconds}s.`
-          : 'Submitted in under 4s with no pointer movement — looks scripted.',
+        claim.claimSeconds >= 2 && claim.pointerMoved
+          ? `Confirmed naturally after ${claim.claimSeconds}s with pointer/touch input.`
+          : `Submitted in ${claim.claimSeconds}s with ${claim.pointerMoved ? 'pointer input' : 'no pointer/touch input'} — looks scripted.`,
     },
   ];
 
   const hardBlock =
     claim.alreadyClaimed ||
     claim.listingAgeDays < 3 ||
-    claim.claimSeconds < 4 ||
+    claim.claimSeconds < 2 ||
     !claim.pointerMoved;
   const needsHold = !hardBlock && (!claim.adopterVoucherScanned || claim.rescuerClaimsLast7Days >= 3);
 
@@ -224,7 +265,7 @@ export function evaluateBountyClaim(claim: BountyClaimInput): BountyClaimVerdict
       payoutRm: 0,
       riskScore,
       checks,
-      summary: `Payout blocked (${failed.join(', ')}). RM 0 released.`,
+      summary: `Credit blocked (${failed.join(', ')}). RM 0 released.`,
     };
   }
 
@@ -235,8 +276,8 @@ export function evaluateBountyClaim(claim: BountyClaimInput): BountyClaimVerdict
       riskScore,
       checks,
       summary: !claim.adopterVoucherScanned
-        ? `Payout held until the new family redeems their starter voucher.`
-        : `Payout held for quick review (${claim.rescuerClaimsLast7Days} claims in 7 days).`,
+        ? `Credit held until the adopter redeems their starter voucher.`
+        : `Credit held for review (${claim.rescuerClaimsLast7Days} claims in 7 days).`,
     };
   }
 
@@ -245,7 +286,7 @@ export function evaluateBountyClaim(claim: BountyClaimInput): BountyClaimVerdict
     payoutRm: Math.max(0, claim.bountyRm),
     riskScore: 0.05,
     checks,
-    summary: `All 5 checks passed. RM ${claim.bountyRm} Welcome Home Bounty released to rescuer.`,
+    summary: `All 5 checks passed. RM ${claim.bountyRm} care credit released (demo).`,
   };
 }
 
@@ -257,9 +298,10 @@ export interface BountyBudgetInput {
 }
 
 /**
- * Estimates monthly platform-wide brand bounty payouts.
+ * Estimates monthly platform-wide brand care-credit payouts.
  * Baseline ~412 adoptions/month comes from PetFinder.my's ~89,000 adoptions over 18 years.
- * Payouts settle via direct bank transfer / DuitNow (0.5% transfer estimate).
+ * Coverage bounds (13%–37%, midpoint 25%) are derived directly from the top-20% backtest.
+ * Bank/DuitNow transfers and direct clinic care-credit settlements carry RM 0 merchant MDR.
  */
 export function bountyEconomics({
   monthlyAdoptions,
@@ -271,7 +313,7 @@ export function bountyEconomics({
     monthlyAdoptions * (bountyCoveragePct / 100) * (voucherClaimRatePct / 100),
   );
   const grossRm = fundedAdoptions * avgBountyRm;
-  const transferFeesRm = Number((grossRm * 0.005).toFixed(2));
-  const reachRm = Math.max(0, grossRm - transferFeesRm);
+  const transferFeesRm = 0;
+  const reachRm = grossRm;
   return { fundedAdoptions, grossRm, transferFeesRm, reachRm };
 }

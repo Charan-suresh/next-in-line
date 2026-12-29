@@ -53,23 +53,23 @@ export function listingAlerts(input: DraftDiagnosticInput): ListingAlert[] {
   const name = input.name.trim();
   const story = input.story.trim();
 
-  // 1. Adoption Fee Trap on local mixed dogs or cats >= 3 months
+  // 1. Adoption Fee association on local mixed dogs or cats >= 3 months
   if (input.feeRm > 0 && input.feeRm <= 150 && input.ageMonths >= 3) {
     if (input.species === 'dog' && input.mixed) {
       const { localDogsFree, localDogsFee51To150 } = insights.feeTrap;
       alerts.push({
         id: 'fee_trap',
-        title: `Upfront RM ${input.feeRm} fee can stall local-dog adoptions`,
-        detail: `Among local mixed dogs 3+ months old on PetFinder.my, ${pct(localDogsFee51To150.longWaitShare)} listed at RM 51–150 waited past 100 days vs ${pct(localDogsFree.longWaitShare)} at RM 0.`,
-        action: 'Set upfront fee to RM 0 and let a brand Welcome Bounty reimburse your vet costs instead.',
+        title: `Upfront RM ${input.feeRm} fee is associated with longer waits`,
+        detail: `In 2017–2019 PetFinder.my data, local mixed dogs 3+ months old listed at RM 51–150 (${localDogsFee51To150.n} listings, ${localDogsFee51To150.rescuers} rescuers) waited >100 days ${pct(localDogsFee51To150.longWaitShare)} of the time vs ${pct(localDogsFree.longWaitShare)} at RM 0 (${localDogsFree.n} listings, ${localDogsFree.rescuers} rescuers). Observational — rescuer type may confound this.`,
+        action: 'Consider RM 0 upfront with a Care Pack or Welcome Bounty covering vet costs instead.',
       });
     } else if (input.species === 'cat') {
       const { catsFree, catsFee51To150 } = insights.feeTrap;
       alerts.push({
         id: 'fee_trap',
-        title: `Upfront RM ${input.feeRm} fee slows older-cat adoptions`,
-        detail: `Among cats 3+ months old on PetFinder.my, ${pct(catsFee51To150.longWaitShare)} listed at RM 51–150 waited past 100 days vs ${pct(catsFree.longWaitShare)} at RM 0.`,
-        action: 'Consider RM 0 upfront with a Welcome Bounty or Care Pack covering spay and vaccine bills.',
+        title: `Upfront RM ${input.feeRm} fee is associated with slower cat adoptions`,
+        detail: `In 2017–2019 PetFinder.my data, cats 3+ months old at RM 51–150 (${catsFee51To150.n} listings, ${catsFee51To150.rescuers} rescuers) waited >100 days ${pct(catsFee51To150.longWaitShare)} of the time vs ${pct(catsFree.longWaitShare)} at RM 0 (${catsFree.n} listings, ${catsFree.rescuers} rescuers).`,
+        action: 'Consider RM 0 upfront with a Care Pack or Welcome Bounty helping cover spay/vaccines.',
       });
     }
   }
@@ -80,7 +80,7 @@ export function listingAlerts(input: DraftDiagnosticInput): ListingAlert[] {
     alerts.push({
       id: 'generic_name',
       title: `Give them a real name instead of “${name}”`,
-      detail: `Unnamed or generic listings (“Puppy”, “Kitten”) waited past 100 days ${pct(genericOrMissingName.longWaitShare)} of the time vs ${pct(genericOrMissingName.otherLongWaitShare)} for named pets.`,
+      detail: `Unnamed or generic listings (${genericOrMissingName.n} listings, ${genericOrMissingName.rescuers} rescuers) were associated with ${pct(genericOrMissingName.longWaitShare)} >100-day waits vs ${pct(genericOrMissingName.otherLongWaitShare)} for named pets.`,
       action: 'Pick a short, memorable name — adopters remember “Kopi” faster than “Puppy”.',
     });
   }
@@ -91,7 +91,7 @@ export function listingAlerts(input: DraftDiagnosticInput): ListingAlert[] {
     alerts.push({
       id: 'chinese_only',
       title: 'Add a 1-line English or BM summary for wider reach',
-      detail: `Listings with Chinese text waited past 100 days ${pct(chineseText.longWaitShare)} of the time (vs ${pct(chineseText.otherLongWaitShare)} overall), likely because fewer adopters search in Chinese on PetFinder.my.`,
+      detail: `Listings with Chinese text (${chineseText.n} listings, ${chineseText.rescuers} rescuers) were associated with ${pct(chineseText.longWaitShare)} >100-day waits vs ${pct(chineseText.otherLongWaitShare)} overall (observational pattern).`,
       action: 'Keep your Chinese story, and add two short English or Bahasa Malaysia lines on temperament and vaccination.',
     });
   }
@@ -103,7 +103,7 @@ export function listingAlerts(input: DraftDiagnosticInput): ListingAlert[] {
       id: 'underserved_state',
       title: `${input.state} listings wait longer than Klang Valley`,
       detail: match
-        ? `In PetFinder.my data, ${pct(match.longWaitShare)} of ${match.state} listings waited past 100 days vs 25% in Selangor.`
+        ? `In 2017–2019 PetFinder.my data, ${pct(match.longWaitShare)} of ${match.state} listings (${match.listings} pets, ${match.rescuers} rescuers) waited >100 days vs 25% in Selangor.`
         : `Listings outside Selangor/KL face smaller local adopter pools and higher 100-day wait rates.`,
       action: 'Share your zero-server page nationally so Klang Valley sponsors and Welcome Bounties can help.',
     });

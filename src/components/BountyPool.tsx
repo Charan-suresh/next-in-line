@@ -65,13 +65,14 @@ export function BountyPool({ onSponsor }: { onSponsor: (petId: string) => void }
   return (
     <section className="band paper" id="bounties" aria-labelledby="bounties-title">
       <header className="head">
-        <h2 id="bounties-title">Brands cover vet recovery so adoptions stay RM 0</h2>
+        <h2 id="bounties-title">Brands reimburse vet &amp; food costs on long-stay adoptions</h2>
         <p>
-          In PetFinder.my’s data, half of all long-stay pets are already vaccinated or sterilized —
-          yet asking RM 51–150 upfront to recover vet bills pushes local-dog stalls from{' '}
-          <strong>42% to 55%</strong>. We redirect pet-brand customer-acquisition budgets into{' '}
-          <strong>Welcome Home Bounties</strong>: adopters keep RM 0 upfront + get a free starter
-          voucher, and brands reimburse the rescuer on verified handover.
+          In PetFinder.my’s 2017–2019 data, half of all long-stay pets are already vaccinated or
+          sterilized — yet 84% list at RM 0, and asking RM 51–150 upfront is associated with higher
+          100-day waits (55% vs 42% on local dogs 3m+). <strong>Welcome Home Bounties</strong>{' '}
+          reimburse rescuers with <strong>vet/food care credits</strong> (not cash) when an adopter
+          redeems a brand starter voucher, using non-gameable pet traits so worse listings can never
+          earn a bounty.
         </p>
       </header>
 
@@ -120,7 +121,7 @@ export function BountyPool({ onSponsor }: { onSponsor: (petId: string) => void }
                       </dd>
                     </div>
                     <div>
-                      <dt>How it fixes the fee trap</dt>
+                      <dt>How care-credit settlement works</dt>
                       <dd className="seen">{bounty.feeSummary}</dd>
                     </div>
                     <div>
@@ -169,13 +170,13 @@ export function BountyPool({ onSponsor }: { onSponsor: (petId: string) => void }
 
         <div className="bounty-right">
           <div className="bounty-proof">
-            <h3>Why let the model allocate the pool?</h3>
+            <h3>Why let a non-gameable model allocate the pool?</h3>
             <p>
               Tested across{' '}
               <strong>{BOUNTY_BACKTEST.rows.toLocaleString('en-US')}</strong> past PetFinder.my
               listings and{' '}
-              <strong>{BOUNTY_BACKTEST.rescuers.toLocaleString('en-US')}</strong> unseen rescuers,
-              funding the top {pct(BOUNTY_BACKTEST.budgetShare)} of listings:
+              <strong>{BOUNTY_BACKTEST.rescuers.toLocaleString('en-US')}</strong> unseen rescuers
+              (excluding photo count, description and fee so rescuers can’t game eligibility):
             </p>
             <ul className="bounty-bars">
               <li>
@@ -225,12 +226,13 @@ export function BountyPool({ onSponsor }: { onSponsor: (petId: string) => void }
           </div>
 
           <div className="bounty-guard">
-            <h3>Built for Malaysia’s post-2024 QR scam reality</h3>
+            <h3>Fraud-resistant handover checks (and known limits)</h3>
             <p>
-              After fake DuitNow QR codes hit Malaysian animal shelters in 2024, donors and brands
-              need verification before paying an unfamiliar 1-pet rescuer. Clicking “Adopted” alone
-              pays RM 0 — payouts wait for two-party handover proof (adopter voucher scan) plus age,
-              weekly pace and cadence checks.
+              Clicking “Adopted” alone releases RM 0. Payouts wait for adopter voucher redemption,
+              listing-age, duplicate, weekly-pace and interaction checks. Client-side rules alone
+              can’t stop friend-collusion — production settles care credits (not cash) after
+              in-clinic/retail redemption with phone/IC checks and an annual cap per unverified
+              rescuer.
             </p>
             <div className="seg" role="group" aria-label="Test bounty fraud scenarios">
               {SCENARIO_LABELS.map((s) => (
